@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-32 -32 64 64" width="64" height="64">
+  <!-- Long Sniper Barrel -->
+  <line x1="-6" y1="0" x2="26" y2="0" stroke="#c084fc" stroke-width="3" stroke-linecap="round"/>
+  <rect x="18" y="-2" width="6" height="4" fill="#a855f7"/>
+  <!-- Tripod / Stabilizer Base -->
+  <polygon points="-12,-12 -2,-6 6,0 -2,6 -12,12 -8,0" fill="#2e1065" stroke="#a78bfa" stroke-width="1.5"/>
+  <!-- Sensor Lens -->
+  <circle cx="2" cy="0" r="4" fill="#7e22ce" stroke="#c084fc" stroke-width="1"/>
+  <circle cx="3" cy="0" r="1.5" fill="#f3e8ff"/>
+</svg>

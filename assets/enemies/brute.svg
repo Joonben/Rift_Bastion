@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-32 -32 64 64" width="64" height="64">
+  <!-- Heavy Armor Outer Shell -->
+  <polygon points="-18,-18 0,-20 18,-12 20,0 18,12 0,20 -18,18 -22,0" fill="#450a0a" stroke="#ef4444" stroke-width="2.5"/>
+  <!-- Massive Hydraulic Piston Plates -->
+  <rect x="-10" y="-14" width="20" height="6" fill="#1c1917" stroke="#dc2626" stroke-width="1"/>
+  <rect x="-10" y="8" width="20" height="6" fill="#1c1917" stroke="#dc2626" stroke-width="1"/>
+  <!-- Reactor Grill Core -->
+  <circle cx="-2" cy="0" r="7" fill="#991b1b" stroke="#f87171" stroke-width="1.5"/>
+  <line x1="-6" y1="-4" x2="2" y2="4" stroke="#fee2e2" stroke-width="1.5"/>
+  <line x1="-6" y1="4" x2="2" y2="-4" stroke="#fee2e2" stroke-width="1.5"/>
+  <!-- Reinforced Ram Horns -->
+  <polygon points="16,-8 25,-12 20,-4" fill="#ef4444"/>
+  <polygon points="16,8 25,12 20,4" fill="#ef4444"/>
+</svg>

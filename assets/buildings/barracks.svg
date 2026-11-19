@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-32 -32 64 64" width="64" height="64">
+  <!-- Heavy Fabrication Hub -->
+  <rect x="-24" y="-24" width="48" height="48" rx="4" fill="#3b0707" stroke="#ef4444" stroke-width="2"/>
+  <!-- Factory Vents -->
+  <rect x="-18" y="-18" width="12" height="8" fill="#1c1917" stroke="#f87171" stroke-width="1"/>
+  <rect x="6" y="-18" width="12" height="8" fill="#1c1917" stroke="#f87171" stroke-width="1"/>
+  <!-- Assembly Portal Gate -->
+  <polygon points="-16,4 16,4 10,20 -10,20" fill="#7f1d1d" stroke="#fca5a5" stroke-width="1.5"/>
+  <!-- Signal Hazard Stripes -->
+  <line x1="-12" y1="10" x2="-6" y2="16" stroke="#ef4444" stroke-width="2"/>
+  <line x1="-2" y1="10" x2="4" y2="16" stroke="#ef4444" stroke-width="2"/>
+  <line x1="8" y1="10" x2="14" y2="16" stroke="#ef4444" stroke-width="2"/>
+</svg>

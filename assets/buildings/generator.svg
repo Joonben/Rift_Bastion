@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-32 -32 64 64" width="64" height="64">
+  <!-- Hex Plasma Generator -->
+  <polygon points="-22,0 -11,-20 11,-20 22,0 11,20 -11,20" fill="#042f2e" stroke="#22d3ee" stroke-width="2"/>
+  <!-- Shield Dynamo Rings -->
+  <circle cx="0" cy="0" r="13" fill="#083344" stroke="#67e8f9" stroke-width="1.5"/>
+  <circle cx="0" cy="0" r="7" fill="#06b6d4"/>
+  <polygon points="0,-5 4,0 0,5 -4,0" fill="#cffafe"/>
+</svg>

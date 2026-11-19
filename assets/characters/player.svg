@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-32 -32 64 64" width="64" height="64">
+  <defs>
+    <radialGradient id="coreGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#67e8f9" stop-opacity="1"/>
+      <stop offset="100%" stop-color="#0891b2" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="armorGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#334155"/>
+      <stop offset="50%" stop-color="#1e293b"/>
+      <stop offset="100%" stop-color="#0f172a"/>
+    </linearGradient>
+  </defs>
+  <!-- Exhaust / Thruster -->
+  <ellipse cx="-14" cy="0" rx="4" ry="7" fill="#0284c7" opacity="0.6"/>
+  <!-- Shoulder Plates -->
+  <rect x="-8" y="-16" width="14" height="8" rx="2" fill="url(#armorGrad)" stroke="#38bdf8" stroke-width="1.5"/>
+  <rect x="-8" y="8" width="14" height="8" rx="2" fill="url(#armorGrad)" stroke="#38bdf8" stroke-width="1.5"/>
+  <!-- Torso / Armor Chassis -->
+  <polygon points="-12,-10 6,-8 10,0 6,8 -12,10 -15,0" fill="url(#armorGrad)" stroke="#0284c7" stroke-width="1.5"/>
+  <!-- Weapon Mount / Cannon -->
+  <rect x="4" y="-4" width="20" height="8" rx="1" fill="#0f172a" stroke="#38bdf8" stroke-width="1.5"/>
+  <rect x="18" y="-2" width="8" height="4" fill="#67e8f9"/>
+  <!-- Visor / Helmet -->
+  <circle cx="-2" cy="0" r="6" fill="#0f172a" stroke="#38bdf8" stroke-width="1"/>
+  <polygon points="0,-3 4,-2 4,2 0,3" fill="#67e8f9"/>
+  <!-- Power Core -->
+  <circle cx="-7" cy="0" r="3.5" fill="url(#coreGlow)"/>
+</svg>

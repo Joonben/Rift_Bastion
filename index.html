@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>RIFT BASTION: Siege of the Nexus</title>
+
+  <!-- Modular Stylesheets -->
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/menu.css">
+  <link rel="stylesheet" href="css/ui.css">
+  <link rel="stylesheet" href="css/game.css">
+</head>
+
+<body>
+  <div id="game-container">
+    <canvas id="gameCanvas" width="960" height="540"></canvas>
+
+    <!-- ===== GAMEPLAY HUD ===== -->
+    <div id="hud" class="hidden">
+      <!-- HUD Top Bar -->
+      <div class="hud-top">
+        <!-- Status Bars -->
+        <div class="status-bars">
+          <div class="hud-bar-wrapper">
+            <span class="bar-tag">PLAYER</span>
+            <div class="bar-track">
+              <div id="hp-bar" class="bar-fill hp" style="width: 100%;"></div>
+            </div>
+          </div>
+          <div class="hud-bar-wrapper">
+            <span class="bar-tag">NEXUS</span>
+            <div class="bar-track">
+              <div id="nexus-bar" class="bar-fill nexus" style="width: 100%;"></div>
+            </div>
+          </div>
+          <div class="hud-bar-wrapper">
+            <span class="bar-tag">HEAT</span>
+            <div class="bar-track">
+              <div id="heat-bar" class="bar-fill heat" style="width: 0%;"></div>
+            </div>
+          </div>
+          <div class="hud-bar-wrapper">
+            <span class="bar-tag">STAMINA</span>
+            <div class="bar-track">
+              <div id="stamina-bar" class="bar-fill stamina" style="width: 100%;"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Mission Telemetry -->
+        <div class="mission-telemetry">
+          <div class="telemetry-item">
+            <span class="label">SECTOR</span>
+            <span id="level-txt" class="val">LEVEL 1 / 4</span>
+          </div>
+          <div class="telemetry-item">
+            <span class="label">TACTICAL PHASE</span>
+            <span id="phase-txt" class="phase-badge phase-prep">PREP</span>
+          </div>
+          <div class="telemetry-item">
+            <span class="label">RAID ALERT</span>
+            <span id="raid-timer-txt" class="val">45s</span>
+          </div>
+          <div class="telemetry-item">
+            <span class="label">BASES REMAINING</span>
+            <span id="bases-txt" class="val">0</span>
+          </div>
+        </div>
+
+        <!-- Resource Counters -->
+        <div class="resource-tracker">
+          <div class="resource-pill">
+            <span>SHARDS:</span>
+            <span id="shard-txt" class="shard-val">0</span>
+          </div>
+          <div class="resource-pill">
+            <span>KILLS:</span>
+            <span id="kills-txt" class="kill-val">0</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- HUD Bottom Bar -->
+      <div class="hud-bottom">
+        <div id="weapons-ui" class="weapons-row"></div>
+        <div class="minimap-wrapper">
+          <canvas id="minimap" width="160" height="90"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== MAIN MENU ===== -->
+    <div id="main-menu" class="overlay-screen">
+      <div class="menu-wrapper holographic-panel">
+        <div class="game-title-container">
+          <h1>RIFT BASTION</h1>
+          <h2>SIEGE OF THE NEXUS</h2>
+        </div>
+
+        <div class="diff-selector-row">
+          <span>COMBAT DIFFICULTY:</span>
+          <select id="diff-opt">
+            <option value="Easy">EASY [CASUAL]</option>
+            <option value="Normal" selected>NORMAL [STANDARD]</option>
+            <option value="Hard">HARD [VETERAN]</option>
+            <option value="Insane">INSANE [NIGHTMARE]</option>
+          </select>
+        </div>
+
+        <div class="menu-buttons">
+          <button id="btn-play" class="btn-sci-fi">INITIALIZE MISSION</button>
+          <button id="btn-howto" class="btn-sci-fi btn-secondary">TACTICAL BRIEFING</button>
+          <button id="btn-settings" class="btn-sci-fi btn-secondary">SYSTEM SETTINGS</button>
+          <button id="btn-credits" class="btn-sci-fi btn-secondary">MISSION CREDITS</button>
+        </div>
+
+        <p class="menu-footer-hint">WASD: MOVE · MOUSE: AIM & FIRE · SHIFT/F: DASH · 1/2/3: WEAPONS · P: PAUSE · F3:
+          DEBUG</p>
+      </div>
+    </div>
+
+    <!-- ===== PAUSE MENU ===== -->
+    <div id="pause-menu" class="overlay-screen hidden">
+      <div class="pause-panel holographic-panel">
+        <h2>TACTICAL HOLD</h2>
+        <div class="pause-buttons">
+          <button id="btn-resume" class="btn-sci-fi">RESUME OPERATION</button>
+          <button id="btn-settings-pause" class="btn-sci-fi btn-secondary">AUDIO SETTINGS</button>
+          <button id="btn-restart" class="btn-sci-fi btn-secondary">RESTART SECTOR</button>
+          <button id="btn-quit" class="btn-sci-fi btn-danger">ABORT TO MAIN MENU</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== NEXUS FORGE UPGRADE MENU ===== -->
+    <div id="forge-menu" class="overlay-screen hidden">
+      <div class="forge-panel holographic-panel">
+        <h2>NEXUS FORGE</h2>
+        <p class="forge-subtitle">SECTOR PURGED · HARVESTED SHARDS: <span id="forge-shards" class="shard-val">0</span>
+          (COST: 15 / UPGRADE)</p>
+
+        <div class="forge-grid">
+          <button class="upg-btn" data-up="hp">
+            <span class="upg-title">SOLDIER NANO-ARMOR</span>
+            <span class="upg-desc">+25 Max HP</span>
+            <span class="upg-cost">15 SHARDS</span>
+            <span class="upg-level-badge">Lvl <span id="ul-hp">0</span></span>
+          </button>
+          <button class="upg-btn" data-up="cool">
+            <span class="upg-title">CRYO WEAPON SINK</span>
+            <span class="upg-desc">+8/s Heat Dissipation</span>
+            <span class="upg-cost">15 SHARDS</span>
+            <span class="upg-level-badge">Lvl <span id="ul-cool">0</span></span>
+          </button>
+          <button class="upg-btn" data-up="nx">
+            <span class="upg-title">NEXUS CORE SHIELDING</span>
+            <span class="upg-desc">+80 Nexus HP</span>
+            <span class="upg-cost">15 SHARDS</span>
+            <span class="upg-level-badge">Lvl <span id="ul-nx">0</span></span>
+          </button>
+          <button class="upg-btn" data-up="st">
+            <span class="upg-title">KINETIC SERVO BOOST</span>
+            <span class="upg-desc">+6/s Stamina Regen</span>
+            <span class="upg-cost">15 SHARDS</span>
+            <span class="upg-level-badge">Lvl <span id="ul-st">0</span></span>
+          </button>
+        </div>
+
+        <button id="btn-next-level" class="btn-sci-fi">PROCEED TO NEXT SECTOR</button>
+      </div>
+    </div>
+
+    <!-- ===== MISSION DEBRIEF (GAME OVER / VICTORY) ===== -->
+    <div id="end-menu" class="overlay-screen hidden">
+      <div class="end-panel holographic-panel">
+        <h1 id="end-title">MISSION DEBRIEF</h1>
+        <p id="end-subtitle" class="end-subtitle"></p>
+
+        <div class="grade-badge-container">
+          <div id="end-grade" class="grade-badge grade-s">S</div>
+        </div>
+
+        <div id="end-stats" class="stats-grid"></div>
+
+        <div class="end-buttons">
+          <button id="btn-restart-end" class="btn-sci-fi">REDEPLOY</button>
+          <button id="btn-menu-end" class="btn-sci-fi btn-secondary">MAIN MENU</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== HOW TO PLAY MODAL ===== -->
+    <div id="how-to-modal" class="modal-overlay hidden">
+      <div class="modal-content holographic-panel">
+        <h2>TACTICAL MANUAL</h2>
+        <p><b>RIFT BASTION: Siege of the Nexus</b> adalah game 2D Top-Down Arcade Shooter bertema sci-fi military.
+          Lindungi <b>Nexus Core</b> di barat dan hancurkan seluruh base musuh di timur!</p>
+
+        <ul>
+          <li><b>WASD / Arrow Keys</b>: Kendalikan pergerakan armored soldier.</li>
+          <li><b>Mouse Cursor & Left Click / Space</b>: Bidik dan tembak senjata.</li>
+          <li><b>Shift / F</b>: Dash taktis berkecepatan tinggi dengan invulnerability frame singkat (biaya 35 stamina).
+          </li>
+          <li><b>Tombol 1, 2, 3</b>: Berganti senjata (Pulse Blaster, Scatter Burst, Rail Lancer).</li>
+          <li><b>Sistem Heat</b>: Menembak menaikkan panas. Saat mencapai 100%, senjata terkunci selama 1.6 detik!</li>
+          <li><b>Tipe Base Musuh</b>:
+            <br>▸ <b>Outpost (O)</b>: Base pertahanan bersenjata (300 HP).
+            <br>▸ <b>Barracks (B)</b>: Memproduksi robot Skirmisher secara berkala (420 HP).
+            <br>▸ <b>Generator (G)</b>: Memberikan perisai 30% reduksi damage ke base kawan dalam radius 260px! Jika
+            dihancurkan memberikan Overclock 6 detik tanpa overheat.
+          </li>
+          <li><b>Shards & Nexus Forge</b>: Musuh dan base menjatuhkan Shard. Kumpulkan untuk membeli upgrade permanente
+            di Nexus Forge setelah semua base di level dihancurkan.</li>
+        </ul>
+
+        <div class="modal-footer">
+          <button id="btn-close-howto" class="btn-sci-fi">DISMISS</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== SETTINGS MODAL ===== -->
+    <div id="settings-modal" class="modal-overlay hidden">
+      <div class="modal-content holographic-panel">
+        <h2>SYSTEM SETTINGS</h2>
+        <div class="setting-row">
+          <span>MASTER VOLUME</span>
+          <input type="range" id="master-vol" min="0" max="1" step="0.05" value="0.7">
+        </div>
+        <div class="setting-row">
+          <span>SFX VOLUME</span>
+          <input type="range" id="sfx-vol" min="0" max="1" step="0.05" value="0.8">
+        </div>
+        <div class="setting-row">
+          <span>MUSIC VOLUME</span>
+          <input type="range" id="music-vol" min="0" max="1" step="0.05" value="0.4">
+        </div>
+        <div class="setting-row">
+          <span>MUTE ALL AUDIO</span>
+          <input type="checkbox" id="mute-toggle">
+        </div>
+
+        <div class="modal-footer">
+          <button id="btn-close-settings" class="btn-sci-fi">APPLY & CLOSE</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== CREDITS MODAL ===== -->
+    <div id="credits-modal" class="modal-overlay hidden">
+      <div class="modal-content holographic-panel">
+        <h2>MISSION CREDITS</h2>
+        <p><b>RIFT BASTION: Siege of the Nexus</b></p>
+        <p>Proyek Akhir Mata Kuliah Grafika Game </p>
+        <ul>
+          <li><b>Arsitektur & Game Design</b>: HTML5 Canvas 2D & Vanilla JavaScript</li>
+          <li><b>Renderer</b>: Procedural Vector & Sci-Fi Lighting Pipeline</li>
+          <li><b>Audio Synthesis</b>: Procedural Web Audio API Engine</li>
+          <li><b>AI Director</b>: Adaptive Dynamic Difficulty Director & Finite State Machine</li>
+        </ul>
+        <div class="modal-footer">
+          <button id="btn-close-credits" class="btn-sci-fi">CLOSE</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== MODULAR JAVASCRIPT ENGINE ===== -->
+  <script src="js/config.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/collision.js"></script>
+  <script src="js/world.js"></script>
+  <script src="js/effects.js"></script>
+  <script src="js/weapons.js"></script>
+  <script src="js/player.js"></script>
+  <script src="js/ai.js"></script>
+  <script src="js/bases.js"></script>
+  <script src="js/enemies.js"></script>
+  <script src="js/renderer.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/input.js"></script>
+  <script src="js/game.js"></script>
+  <script src="js/main.js"></script>
+</body>
+
+</html>

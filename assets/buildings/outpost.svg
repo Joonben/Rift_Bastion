@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-32 -32 64 64" width="64" height="64">
+  <!-- Fortified Octagon Bunker -->
+  <polygon points="-24,-10 -10,-24 10,-24 24,-10 24,10 10,24 -10,24 -24,10" fill="#291500" stroke="#f59e0b" stroke-width="2"/>
+  <!-- Inner Command Chamber -->
+  <rect x="-12" y="-12" width="24" height="24" fill="#1c1917" stroke="#d97706" stroke-width="1.5"/>
+  <circle cx="0" cy="0" r="6" fill="#f59e0b"/>
+  <line x1="-18" y1="0" x2="18" y2="0" stroke="#fbbf24" stroke-width="1"/>
+  <line x1="0" y1="-18" x2="0" y2="18" stroke="#fbbf24" stroke-width="1"/>
+</svg>

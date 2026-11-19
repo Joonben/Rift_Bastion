@@ -1,0 +1,271 @@
+/* ===== RIFT BASTION — Gameplay HUD & UI Stylesheet ===== */
+
+#hud {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  padding: 12px 16px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  z-index: 20;
+}
+
+.hud-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  width: 100%;
+}
+
+/* Status Bars Section */
+.status-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  width: 220px;
+}
+
+.hud-bar-wrapper {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.bar-tag {
+  width: 58px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: bold;
+  letter-spacing: 0.5px;
+  color: var(--text-muted);
+  text-align: right;
+}
+
+.bar-track {
+  flex: 1;
+  height: 9px;
+  background: rgba(15, 23, 42, 0.85);
+  border: 1px solid rgba(71, 85, 105, 0.4);
+  border-radius: 2px;
+  overflow: hidden;
+  position: relative;
+}
+
+.bar-fill {
+  height: 100%;
+  width: 100%;
+  transition: width 0.1s ease;
+}
+
+.bar-fill.hp {
+  background: linear-gradient(90deg, #16a34a, #4ade80);
+  box-shadow: 0 0 6px rgba(74, 222, 128, 0.5);
+}
+
+.bar-fill.nexus {
+  background: linear-gradient(90deg, #0284c7, #22d3ee);
+  box-shadow: 0 0 6px rgba(34, 211, 238, 0.5);
+}
+
+.bar-fill.heat {
+  background: linear-gradient(90deg, #d97706, #fb923c);
+  box-shadow: 0 0 6px rgba(251, 146, 60, 0.5);
+}
+
+.bar-fill.heat.overheat {
+  background: linear-gradient(90deg, #dc2626, #ef4444);
+  box-shadow: 0 0 8px rgba(239, 68, 68, 0.8);
+  animation: pulse-overheat 0.3s infinite alternate;
+}
+
+@keyframes pulse-overheat {
+  from { opacity: 0.8; }
+  to { opacity: 1; }
+}
+
+.bar-fill.stamina {
+  background: linear-gradient(90deg, #7c3aed, #a78bfa);
+  box-shadow: 0 0 6px rgba(167, 139, 250, 0.5);
+}
+
+/* Center Mission Telemetry Panel */
+.mission-telemetry {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  background: rgba(10, 15, 30, 0.85);
+  border: 1px solid rgba(56, 189, 248, 0.25);
+  border-radius: 4px;
+  padding: 6px 16px;
+  box-shadow: 0 0 15px rgba(0, 0, 0, 0.5);
+}
+
+.telemetry-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-family: var(--font-mono);
+}
+
+.telemetry-item .label {
+  font-size: 9px;
+  letter-spacing: 1px;
+  color: var(--text-muted);
+}
+
+.telemetry-item .val {
+  font-size: 13px;
+  font-weight: bold;
+  color: #fff;
+}
+
+.phase-badge {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: bold;
+  padding: 3px 8px;
+  border-radius: 3px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+.phase-prep {
+  background: rgba(2, 132, 199, 0.2);
+  border: 1px solid #38bdf8;
+  color: #38bdf8;
+}
+
+.phase-siege {
+  background: rgba(245, 158, 11, 0.2);
+  border: 1px solid #f59e0b;
+  color: #f59e0b;
+}
+
+.phase-raid {
+  background: rgba(239, 68, 68, 0.25);
+  border: 1px solid #ef4444;
+  color: #f87171;
+  animation: raid-flash 0.5s infinite alternate;
+}
+
+@keyframes raid-flash {
+  from { box-shadow: 0 0 4px #ef4444; }
+  to { box-shadow: 0 0 12px #ef4444; }
+}
+
+/* Shard & Kills Tracker */
+.resource-tracker {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  align-items: flex-end;
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+
+.resource-pill {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(10, 15, 30, 0.85);
+  border: 1px solid rgba(56, 189, 248, 0.2);
+  border-radius: 4px;
+  padding: 4px 10px;
+}
+
+.shard-val {
+  color: var(--gold);
+  font-weight: bold;
+}
+
+.kill-val {
+  color: #f87171;
+  font-weight: bold;
+}
+
+/* Bottom HUD: Weapons & Minimap */
+.hud-bottom {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  width: 100%;
+}
+
+.weapons-row {
+  display: flex;
+  gap: 8px;
+  pointer-events: auto;
+}
+
+.weapon-slot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(15, 23, 42, 0.85);
+  border: 1px solid #334155;
+  border-radius: 4px;
+  padding: 6px 12px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  font-family: var(--font-mono);
+}
+
+.weapon-slot:hover {
+  border-color: #64748b;
+  background: rgba(30, 41, 59, 0.9);
+}
+
+.weapon-slot.active {
+  border-color: var(--cyan);
+  background: rgba(14, 116, 144, 0.35);
+  box-shadow: 0 0 10px rgba(34, 211, 238, 0.3);
+}
+
+.key-badge {
+  background: #020617;
+  color: var(--cyan);
+  border: 1px solid var(--cyan);
+  font-size: 11px;
+  font-weight: bold;
+  padding: 2px 6px;
+  border-radius: 2px;
+}
+
+.weapon-info {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.w-name {
+  font-size: 11px;
+  color: var(--text-primary);
+  letter-spacing: 0.5px;
+}
+
+.w-indicator {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+}
+
+/* Tactical Minimap */
+.minimap-wrapper {
+  background: rgba(10, 15, 30, 0.9);
+  border: 1px solid rgba(56, 189, 248, 0.3);
+  box-shadow: 0 0 15px rgba(0, 0, 0, 0.6);
+  border-radius: 4px;
+  padding: 2px;
+  pointer-events: auto;
+}
+
+canvas#minimap {
+  display: block;
+  width: 160px;
+  height: 90px;
+  border-radius: 2px;
+}

@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-32 -32 64 64" width="64" height="64">
+  <!-- Agile Interceptor Drone -->
+  <polygon points="18,0 -12,-12 -6,0 -12,12" fill="#500724" stroke="#f472b6" stroke-width="2"/>
+  <!-- Twin Plasma Fins -->
+  <line x1="-8" y1="-8" x2="-14" y2="-14" stroke="#f472b6" stroke-width="2" stroke-linecap="round"/>
+  <line x1="-8" y1="8" x2="-14" y2="14" stroke="#f472b6" stroke-width="2" stroke-linecap="round"/>
+  <!-- Thruster Flare -->
+  <polygon points="-6,-3 -16,0 -6,3" fill="#ec4899" opacity="0.8"/>
+  <!-- Eye Cockpit -->
+  <circle cx="4" cy="0" r="3" fill="#fb7185"/>
+</svg>
