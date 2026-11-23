@@ -89,6 +89,11 @@ const Game = {
         Weapons.clear();
         Effects.init();
 
+        // 0. Refresh background & wall textures for this sector
+        if (typeof Renderer !== 'undefined' && Renderer.setLevel) {
+            Renderer.setLevel(lvl);
+        }
+
         // 1. Generate Walls
         this.walls = World.generateWalls(this.seed, this.level);
 
@@ -219,6 +224,11 @@ const Game = {
                 this.shots++;
                 this.totalShots++;
             }
+        }
+
+        // --- 1.5 Update Moving Obstacle Walls (Level 3+) ---
+        if (this.walls && this.walls.length && typeof World.updateWalls === 'function') {
+            World.updateWalls(this.walls, dt, this.level, Player, Enemies.list);
         }
 
         // --- 2. Update Entities ---

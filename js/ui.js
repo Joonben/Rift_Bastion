@@ -34,6 +34,7 @@ const UI = {
             btnSettings: document.getElementById('btn-settings'),
             btnCredits: document.getElementById('btn-credits'),
             diffSelect: document.getElementById('diff-opt'),
+            sectorSelect: document.getElementById('sector-opt'),
 
             btnResume: document.getElementById('btn-resume'),
             btnRestartPause: document.getElementById('btn-restart'),
@@ -86,7 +87,11 @@ const UI = {
                     GameAudio.startMusic();
                 }
                 const diffName = E.diffSelect ? E.diffSelect.value : 'Normal';
+                const sectorVal = E.sectorSelect ? parseInt(E.sectorSelect.value, 10) : 1;
                 Game.startNewGame(diffName);
+                if (sectorVal > 1) {
+                    Game.startLevel(sectorVal);
+                }
             });
         }
 
@@ -218,15 +223,27 @@ const UI = {
         if (!container) return;
         container.innerHTML = '';
 
+        const weaponSpriteKeys = ['pulse_blaster', 'scatter_burst', 'rail_lancer'];
+
         CONFIG.WEAPONS.forEach((w, index) => {
             const btn = document.createElement('div');
             btn.className = `weapon-slot ${index === 0 ? 'active' : ''}`;
             btn.id = `weapon-slot-${index}`;
+
+            // Try to use weapon sprite image
+            let iconHtml = '';
+            const sprKey = weaponSpriteKeys[index];
+            if (typeof Sprites !== 'undefined' && Sprites.loaded && Sprites.get(sprKey)) {
+                iconHtml = `<img class="w-icon" src="${Sprites.manifest[sprKey]}" alt="${w.name}" />`;
+            } else {
+                iconHtml = `<div class="w-indicator" style="background: ${w.color}"></div>`;
+            }
+
             btn.innerHTML = `
                 <div class="key-badge">${index + 1}</div>
                 <div class="weapon-info">
+                    ${iconHtml}
                     <span class="w-name">${w.name}</span>
-                    <div class="w-indicator" style="background: ${w.color}"></div>
                 </div>
             `;
             btn.addEventListener('click', () => {

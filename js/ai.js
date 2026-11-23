@@ -60,6 +60,11 @@ const AI = {
         npc.cooldown -= dt;
         if (npc.hitFlash > 0) npc.hitFlash = Math.max(0, npc.hitFlash - dt);
 
+        // Advance sprite animation timer
+        if (typeof npc.animTimer === 'number') {
+            npc.animTimer += dt * 8;
+        }
+
         // Brute contact melee damage against player
         if (npc.type === 'brute' && dp < npc.radius + player.radius + 4) {
             Weapons.hurtPlayer(player, CONFIG.ENEMIES.brute.meleeDPS * dt, gameState);

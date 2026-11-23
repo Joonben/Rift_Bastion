@@ -5,12 +5,22 @@ const Renderer = {
     ctx: null,
     bgCanvas: null,
     time: 0,
+    _level: 1,
 
     init(canvas) {
         this.canvas = canvas;
         this.ctx = canvas.getContext('2d');
-        this.bgCanvas = World.createBackground();
+        this.setLevel(1);
         this.time = 0;
+    },
+
+    setLevel(level) {
+        this._level = level;
+        if (typeof Sprites !== 'undefined' && Sprites.loaded) {
+            this.bgCanvas = Sprites.createBackground(level);
+        } else {
+            this.bgCanvas = World.createBackground();
+        }
     },
 
     // Main render call
@@ -19,6 +29,7 @@ const Renderer = {
         const ctx = this.ctx;
         const W = CONFIG.WIDTH;
         const H = CONFIG.HEIGHT;
+        const useSpr = typeof Sprites !== 'undefined' && Sprites.loaded;
 
         ctx.save();
 
@@ -36,7 +47,11 @@ const Renderer = {
 
         // 3. Environment & Walls
         if (gameState.walls && gameState.walls.length) {
-            this.drawWalls(ctx, gameState.walls);
+            if (useSpr) {
+                Sprites.drawWalls(ctx, gameState.walls, this._level);
+            } else {
+                this.drawWalls(ctx, gameState.walls);
+            }
         }
 
         // 4. Forcefield / Shield connections
@@ -46,27 +61,52 @@ const Renderer = {
 
         // 5. Bases
         if (Bases.list && Bases.list.length) {
-            this.drawBases(ctx, Bases.list);
+            if (useSpr) {
+                Sprites.drawBases(ctx, Bases.list, this.time);
+            } else {
+                this.drawBases(ctx, Bases.list);
+            }
         }
 
         // 6. Nexus Core
         if (Bases.nexus && typeof Bases.nexus.x === 'number') {
-            this.drawNexus(ctx, Bases.nexus);
+            if (useSpr) {
+                Sprites.drawNexus(ctx, Bases.nexus, this.time);
+            } else {
+                this.drawNexus(ctx, Bases.nexus);
+            }
         }
 
         // 7. Shard Pickups
         if (gameState.shardPickups && gameState.shardPickups.length) {
-            this.drawShards(ctx, gameState.shardPickups);
+            if (useSpr) {
+                Sprites.drawShards(ctx, gameState.shardPickups, this.time);
+            } else {
+                this.drawShards(ctx, gameState.shardPickups);
+            }
         }
 
         // 8. Enemy NPCs
         if (Enemies.list && Enemies.list.length && gameState.player) {
-            this.drawEnemies(ctx, Enemies.list, gameState.player, gameState.debug);
+            if (useSpr) {
+                for (let i = 0; i < Enemies.list.length; i++) {
+                    const n = Enemies.list[i];
+                    if (!n.dead) {
+                        Sprites.drawEnemy(ctx, n, gameState.player, this.time);
+                    }
+                }
+            } else {
+                this.drawEnemies(ctx, Enemies.list, gameState.player, gameState.debug);
+            }
         }
 
         // 9. Player
         if (gameState.player && typeof gameState.player.x === 'number') {
-            this.drawPlayer(ctx, gameState.player);
+            if (useSpr) {
+                Sprites.drawPlayer(ctx, gameState.player, this.time);
+            } else {
+                this.drawPlayer(ctx, gameState.player);
+            }
         }
 
         // 10. Bullets & Projectiles (Additive blending for glow)
@@ -88,11 +128,28 @@ const Renderer = {
         ctx.restore();
     },
 
+    // =============================================
+    // FALLBACK PROCEDURAL DRAWING (when sprites fail to load)
+    // =============================================
+
     // Draw sci-fi metallic barricades / walls
     drawWalls(ctx, walls) {
         if (!walls || !walls.length) return;
         for (let i = 0; i < walls.length; i++) {
             const w = walls[i];
+
+            // If wall is moving, draw guide tracks
+            if (w.isMoving && typeof w.minY === 'number') {
+                ctx.save();
+                ctx.strokeStyle = 'rgba(34, 211, 238, 0.25)';
+                ctx.lineWidth = 2;
+                ctx.setLineDash([4, 6]);
+                ctx.beginPath();
+                ctx.moveTo(w.x + w.w / 2, w.minY);
+                ctx.lineTo(w.x + w.w / 2, w.maxY + w.h);
+                ctx.stroke();
+                ctx.restore();
+            }
 
             // Outer drop shadow / ambient occlusion
             ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
@@ -107,7 +164,7 @@ const Renderer = {
             ctx.fillRect(w.x, w.y, w.w, w.h);
 
             // Border seam
-            ctx.strokeStyle = '#475569';
+            ctx.strokeStyle = w.isMoving ? '#38bdf8' : '#475569';
             ctx.lineWidth = 1;
             ctx.strokeRect(w.x + 0.5, w.y + 0.5, w.w - 1, w.h - 1);
 
@@ -158,7 +215,7 @@ const Renderer = {
         ctx.restore();
     },
 
-    // Draw Bases (Outpost, Barracks, Generator)
+    // Draw Bases (Outpost, Barracks, Generator) — PROCEDURAL FALLBACK
     drawBases(ctx, bases) {
         if (!bases || !bases.length) return;
         for (let i = 0; i < bases.length; i++) {
@@ -171,7 +228,6 @@ const Renderer = {
             const half = b.size / 2;
 
             if (b.type === 'O') {
-                // OUTPOST: Octagonal radar bunker
                 ctx.fillStyle = '#1c1917';
                 ctx.beginPath();
                 ctx.moveTo(-half, -half / 2);
@@ -188,7 +244,6 @@ const Renderer = {
                 ctx.lineWidth = 2;
                 ctx.stroke();
 
-                // Rotating radar scanner
                 const radarAngle = this.time * 2.5;
                 ctx.strokeStyle = 'rgba(245, 158, 11, 0.6)';
                 ctx.beginPath();
@@ -196,21 +251,18 @@ const Renderer = {
                 ctx.lineTo(Math.cos(radarAngle) * (half - 2), Math.sin(radarAngle) * (half - 2));
                 ctx.stroke();
 
-                // Core beacon
                 ctx.fillStyle = '#fbbf24';
                 ctx.beginPath();
                 ctx.arc(0, 0, 5, 0, Math.PI * 2);
                 ctx.fill();
 
             } else if (b.type === 'B') {
-                // BARRACKS: Heavy industrial mech spawner
                 ctx.fillStyle = '#260707';
                 ctx.fillRect(-half, -half, b.size, b.size);
                 ctx.strokeStyle = '#ef4444';
                 ctx.lineWidth = 2;
                 ctx.strokeRect(-half, -half, b.size, b.size);
 
-                // Hazard warning diagonals
                 ctx.strokeStyle = 'rgba(239, 68, 68, 0.4)';
                 ctx.lineWidth = 1.5;
                 ctx.beginPath();
@@ -218,7 +270,6 @@ const Renderer = {
                 ctx.moveTo(-half, -half + 6); ctx.lineTo(half - 6, half);
                 ctx.stroke();
 
-                // Pulsing red furnace bay
                 const glow = 0.5 + 0.4 * Math.sin(this.time * 3);
                 ctx.fillStyle = `rgba(239, 68, 68, ${glow})`;
                 ctx.beginPath();
@@ -226,7 +277,6 @@ const Renderer = {
                 ctx.fill();
 
             } else if (b.type === 'G') {
-                // GENERATOR: Hexagonal energy dynamo
                 ctx.fillStyle = '#042f2e';
                 ctx.beginPath();
                 for (let a = 0; a < 6; a++) {
@@ -242,7 +292,6 @@ const Renderer = {
                 ctx.lineWidth = 2;
                 ctx.stroke();
 
-                // Rotating energy coils
                 ctx.save();
                 ctx.rotate(this.time * 1.8);
                 ctx.strokeStyle = 'rgba(103, 232, 249, 0.8)';
@@ -250,7 +299,6 @@ const Renderer = {
                 ctx.strokeRect(-8, -8, 16, 16);
                 ctx.restore();
 
-                // Central cyan core
                 ctx.fillStyle = '#67e8f9';
                 ctx.beginPath();
                 ctx.arc(0, 0, 6, 0, Math.PI * 2);
@@ -282,7 +330,7 @@ const Renderer = {
         }
     },
 
-    // Draw Nexus Core
+    // Draw Nexus Core — PROCEDURAL FALLBACK
     drawNexus(ctx, nexus) {
         if (!nexus || typeof nexus.x !== 'number') return;
         ctx.save();
@@ -291,7 +339,6 @@ const Renderer = {
         const r = nexus.radius;
         const hpPct = Math.max(0, nexus.hp / nexus.maxHp);
 
-        // Rotating outer holographic shield ring
         ctx.save();
         ctx.rotate(this.time * 0.8);
         ctx.strokeStyle = 'rgba(34, 211, 238, 0.5)';
@@ -302,7 +349,6 @@ const Renderer = {
         ctx.stroke();
         ctx.restore();
 
-        // Hull chassis
         ctx.fillStyle = '#083344';
         ctx.beginPath();
         ctx.arc(0, 0, r, 0, Math.PI * 2);
@@ -311,7 +357,6 @@ const Renderer = {
         ctx.lineWidth = 3;
         ctx.stroke();
 
-        // Inner glowing reactor
         const coreGlow = ctx.createRadialGradient(0, 0, 2, 0, 0, r * 0.7);
         coreGlow.addColorStop(0, '#a5f3fc');
         coreGlow.addColorStop(0.5, '#06b6d4');
@@ -321,14 +366,12 @@ const Renderer = {
         ctx.arc(0, 0, r * 0.7, 0, Math.PI * 2);
         ctx.fill();
 
-        // Health Gauge Arc (around perimeter)
         ctx.strokeStyle = '#22d3ee';
         ctx.lineWidth = 4;
         ctx.beginPath();
         ctx.arc(0, 0, r + 3, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * hpPct);
         ctx.stroke();
 
-        // Core text
         ctx.fillStyle = '#ffffff';
         ctx.font = 'bold 11px system-ui, sans-serif';
         ctx.textAlign = 'center';
@@ -338,7 +381,7 @@ const Renderer = {
         ctx.restore();
     },
 
-    // Draw Shards
+    // Draw Shards — PROCEDURAL FALLBACK
     drawShards(ctx, shards) {
         if (!shards || !shards.length) return;
         ctx.save();
@@ -351,7 +394,6 @@ const Renderer = {
             ctx.translate(s.x, s.y + bob);
             ctx.rotate(rot);
 
-            // Shard diamond
             ctx.fillStyle = '#fde047';
             ctx.beginPath();
             ctx.moveTo(0, -5);
@@ -365,7 +407,6 @@ const Renderer = {
             ctx.lineWidth = 1;
             ctx.stroke();
 
-            // Specular spark
             ctx.fillStyle = '#ffffff';
             ctx.fillRect(-1, -2, 2, 2);
 
@@ -374,7 +415,7 @@ const Renderer = {
         ctx.restore();
     },
 
-    // Draw Enemy NPCs
+    // Draw Enemy NPCs — PROCEDURAL FALLBACK
     drawEnemies(ctx, npcs, player, debug) {
         if (!npcs || !npcs.length || !player) return;
         for (let i = 0; i < npcs.length; i++) {
@@ -384,19 +425,15 @@ const Renderer = {
             ctx.save();
             ctx.translate(n.x, n.y);
 
-            // Calculate aim angle towards player or movement target
             let angle = Math.atan2(player.y - n.y, player.x - n.x);
             if (n.state === 'PATROL' && n.patrolTarget) {
                 angle = Math.atan2(n.patrolTarget.y - n.y, n.patrolTarget.x - n.x);
             }
             ctx.rotate(angle);
 
-            // Hit flash white tint
             const isHit = n.hitFlash > 0;
 
-            // Render specific enemy type
             if (n.type === 'guard') {
-                // GUARD: Armored security droid with twin cannons
                 ctx.fillStyle = isHit ? '#ffffff' : '#1c1917';
                 ctx.beginPath();
                 ctx.arc(0, 0, n.radius, 0, Math.PI * 2);
@@ -404,23 +441,16 @@ const Renderer = {
                 ctx.strokeStyle = '#f59e0b';
                 ctx.lineWidth = 2;
                 ctx.stroke();
-
-                // Shoulder armor plates
                 ctx.fillStyle = isHit ? '#ffffff' : '#78350f';
                 ctx.fillRect(-6, -n.radius - 3, 10, 4);
                 ctx.fillRect(-6, n.radius - 1, 10, 4);
-
-                // Twin blaster barrels
                 ctx.fillStyle = '#d97706';
                 ctx.fillRect(n.radius - 2, -6, 8, 3);
                 ctx.fillRect(n.radius - 2, 3, 8, 3);
-
-                // Sensor visor
                 ctx.fillStyle = '#f59e0b';
                 ctx.fillRect(2, -2, 4, 4);
 
             } else if (n.type === 'skirm') {
-                // SKIRMISHER: Sleek dart interceptor drone
                 ctx.fillStyle = isHit ? '#ffffff' : '#500724';
                 ctx.beginPath();
                 ctx.moveTo(n.radius + 4, 0);
@@ -432,24 +462,18 @@ const Renderer = {
                 ctx.strokeStyle = '#f472b6';
                 ctx.lineWidth = 1.5;
                 ctx.stroke();
-
-                // Engine glow
                 ctx.fillStyle = '#fb7185';
                 ctx.beginPath();
                 ctx.arc(-n.radius / 2, 0, 3, 0, Math.PI * 2);
                 ctx.fill();
 
             } else if (n.type === 'sniper') {
-                // SNIPER: Long railgun platform
-                // Long barrel
                 ctx.strokeStyle = isHit ? '#ffffff' : '#c084fc';
                 ctx.lineWidth = 3;
                 ctx.beginPath();
                 ctx.moveTo(0, 0);
                 ctx.lineTo(n.radius + 12, 0);
                 ctx.stroke();
-
-                // Turret body
                 ctx.fillStyle = isHit ? '#ffffff' : '#2e1065';
                 ctx.beginPath();
                 ctx.arc(0, 0, n.radius, 0, Math.PI * 2);
@@ -457,15 +481,12 @@ const Renderer = {
                 ctx.strokeStyle = '#a78bfa';
                 ctx.lineWidth = 1.5;
                 ctx.stroke();
-
-                // Optics lens
                 ctx.fillStyle = '#e9d5ff';
                 ctx.beginPath();
                 ctx.arc(4, 0, 3, 0, Math.PI * 2);
                 ctx.fill();
 
             } else if (n.type === 'brute') {
-                // BRUTE: Heavy juggernaut with hydraulic ram horns
                 ctx.fillStyle = isHit ? '#ffffff' : '#450a0a';
                 ctx.beginPath();
                 ctx.arc(0, 0, n.radius, 0, Math.PI * 2);
@@ -473,8 +494,6 @@ const Renderer = {
                 ctx.strokeStyle = '#ef4444';
                 ctx.lineWidth = 2.5;
                 ctx.stroke();
-
-                // Massive ramming front horns
                 ctx.fillStyle = '#dc2626';
                 ctx.beginPath();
                 ctx.moveTo(n.radius - 2, -10);
@@ -482,22 +501,18 @@ const Renderer = {
                 ctx.lineTo(n.radius + 4, -4);
                 ctx.closePath();
                 ctx.fill();
-
                 ctx.beginPath();
                 ctx.moveTo(n.radius - 2, 10);
                 ctx.lineTo(n.radius + 8, 14);
                 ctx.lineTo(n.radius + 4, 4);
                 ctx.closePath();
                 ctx.fill();
-
-                // Pulsing reactor exhaust
                 ctx.fillStyle = '#f87171';
                 ctx.fillRect(-8, -4, 6, 8);
             }
 
-            ctx.restore(); // Undo rotation
+            ctx.restore();
 
-            // Sniper attack telegraph beam (laser sight charging up)
             if (n.type === 'sniper' && n.state === 'ATTACK' && n.telegraphTimer > 0) {
                 const prog = n.telegraphTimer / CONFIG.AI.SNIPER_TELEGRAPH_TIME;
                 ctx.save();
@@ -511,7 +526,6 @@ const Renderer = {
                 ctx.restore();
             }
 
-            // Enemy overhead mini health bar
             const hpPct = Math.max(0, n.hp / n.maxHp);
             const barW = Math.max(22, n.radius * 2);
             const barH = 3;
@@ -522,7 +536,6 @@ const Renderer = {
             ctx.fillStyle = hpPct > 0.4 ? '#4ade80' : '#f87171';
             ctx.fillRect(n.x - barW / 2, barY, barW * hpPct, barH);
 
-            // Raid icon badge above raiders
             if (n.isRaid) {
                 ctx.fillStyle = '#ef4444';
                 ctx.font = 'bold 9px monospace';
@@ -532,13 +545,12 @@ const Renderer = {
         }
     },
 
-    // Draw Player
+    // Draw Player — PROCEDURAL FALLBACK
     drawPlayer(ctx, player) {
         if (!player || typeof player.x !== 'number') return;
         ctx.save();
         ctx.translate(player.x, player.y);
 
-        // Invulnerability shield flash
         if (player.invulnerable > 0) {
             const flicker = Math.sin(this.time * 30) > 0;
             if (flicker) {
@@ -550,10 +562,8 @@ const Renderer = {
             }
         }
 
-        // Rotate player towards mouse aim
         ctx.rotate(player.angle);
 
-        // Thruster flame when moving or dashing
         if (player.moving || player.dashTimer > 0) {
             const flameLen = (player.dashTimer > 0) ? 16 : (6 + Math.sin(this.time * 25) * 3);
             const flameGrad = ctx.createLinearGradient(-player.radius, 0, -player.radius - flameLen, 0);
@@ -568,13 +578,10 @@ const Renderer = {
             ctx.fill();
         }
 
-        // Armored Soldier Top-Down Body
-        // Shoulders
         ctx.fillStyle = '#334155';
         ctx.fillRect(-6, -player.radius - 2, 10, 4);
         ctx.fillRect(-6, player.radius - 2, 10, 4);
 
-        // Main armor torso
         ctx.fillStyle = '#0f172a';
         ctx.beginPath();
         ctx.arc(0, 0, player.radius, 0, Math.PI * 2);
@@ -583,23 +590,19 @@ const Renderer = {
         ctx.lineWidth = 1.5;
         ctx.stroke();
 
-        // Weapon model extending forward
         const wIdx = player.currentWeapon;
         if (wIdx === 0) {
-            // Pulse Blaster: cyan single carbine
             ctx.fillStyle = '#1e293b';
             ctx.fillRect(player.radius - 2, -2.5, 12, 5);
             ctx.fillStyle = '#38bdf8';
             ctx.fillRect(player.radius + 6, -1.5, 4, 3);
         } else if (wIdx === 1) {
-            // Scatter Burst: wide twin-barrel shotgun
             ctx.fillStyle = '#2e1065';
             ctx.fillRect(player.radius - 2, -5, 10, 10);
             ctx.fillStyle = '#a78bfa';
             ctx.fillRect(player.radius + 6, -4, 4, 3);
             ctx.fillRect(player.radius + 6, 1, 4, 3);
         } else if (wIdx === 2) {
-            // Rail Lancer: long golden barrel
             ctx.fillStyle = '#451a03';
             ctx.fillRect(player.radius - 2, -2, 16, 4);
             ctx.strokeStyle = '#f59e0b';
@@ -607,11 +610,9 @@ const Renderer = {
             ctx.strokeRect(player.radius + 2, -3, 12, 6);
         }
 
-        // Helmet & Cyan Visor
         ctx.fillStyle = '#67e8f9';
         ctx.fillRect(2, -2.5, 4, 5);
 
-        // Core power gem on back
         ctx.fillStyle = (player.overclockTimer > 0) ? '#fde047' : '#0284c7';
         ctx.beginPath();
         ctx.arc(-4, 0, 3, 0, Math.PI * 2);

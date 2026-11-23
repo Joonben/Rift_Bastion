@@ -34,7 +34,7 @@ const CONFIG = {
     NEXUS: {
         X: 56,
         Y: 270,  // H/2
-        RADIUS: 34,
+        RADIUS: 27,  // Tuned to be slightly larger than enemy bases (r=24 / size=48)
         BASE_HP: 300,
         HP_PER_UPGRADE: 80,
         ENEMY_BULLET_REDUCTION: 0.5

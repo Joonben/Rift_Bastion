@@ -253,6 +253,15 @@
   border-radius: 50%;
 }
 
+.w-icon {
+  height: 22px;
+  width: auto;
+  max-width: 50px;
+  object-fit: contain;
+  image-rendering: pixelated;
+  filter: drop-shadow(0 0 2px rgba(255, 255, 255, 0.4));
+}
+
 /* Tactical Minimap */
 .minimap-wrapper {
   background: rgba(10, 15, 30, 0.9);

@@ -154,6 +154,8 @@ const Player = {
         this.x += this.vx * dt;
         this.y += this.vy * dt;
         Collision.slideResolve(this, this.radius, walls);
+        this.x = Math.max(this.radius + 2, Math.min(CONFIG.WIDTH - this.radius - 2, this.x));
+        this.y = Math.max(this.radius + 2, Math.min(CONFIG.HEIGHT - this.radius - 2, this.y));
 
         // Animation counter
         if (this.moving) {

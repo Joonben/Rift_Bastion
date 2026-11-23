@@ -1,6 +1,6 @@
 // ===== RIFT BASTION — Main Entry Point =====
 
-window.addEventListener('DOMContentLoaded', () => {
+window.addEventListener('DOMContentLoaded', async () => {
     const canvas = document.getElementById('gameCanvas');
     if (!canvas) {
         console.error('Fatal: gameCanvas element not found!');
@@ -33,8 +33,27 @@ window.addEventListener('DOMContentLoaded', () => {
     window.addEventListener('resize', resizeCanvas);
     resizeCanvas();
 
+    // Load all sprite assets before starting the game
+    if (typeof Sprites !== 'undefined') {
+        try {
+            await Sprites.init();
+            console.log('[Sprites] All sprite assets loaded successfully.');
+        } catch (e) {
+            console.warn('[Sprites] Asset loading failed, falling back to procedural rendering:', e);
+        }
+    }
+
     // Initialize Game Engine
     Game.init(canvas);
+
+    // URL parameter support (e.g. ?level=3)
+    const urlParams = new URLSearchParams(window.location.search);
+    const startLvl = parseInt(urlParams.get('level'), 10);
+    if (startLvl && startLvl >= 1 && startLvl <= CONFIG.MAX_LEVELS) {
+        const diff = urlParams.get('diff') || 'Normal';
+        Game.startNewGame(diff);
+        Game.startLevel(startLvl);
+    }
 
     // Fixed timestep game loop with accumulator
     const STEP = CONFIG.TIMESTEP;

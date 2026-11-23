@@ -19,17 +19,42 @@ const World = {
     generateWalls(seed, level) {
         const M = CONFIG.MAP;
         const R = this.createRNG(seed + level * 7919);
+        const isMovingLevel = level >= 3;
 
         for (let attempt = 0; attempt < M.MAX_GEN_ATTEMPTS; attempt++) {
             this.walls = [];
             const numWalls = M.MIN_WALLS + Math.floor(R() * (M.MAX_EXTRA_WALLS + 1));
 
             for (let i = 0; i < numWalls; i++) {
+                const wx = M.WALL_X_MIN + R() * M.WALL_X_RANGE;
+                const wy = M.WALL_Y_MIN + R() * M.WALL_Y_RANGE;
+                const ww = M.WALL_WIDTH;
+                const wh = M.WALL_HEIGHT_MIN + R() * M.WALL_HEIGHT_RANGE;
+
+                // Configure vertical movement parameters for Level 3 and above
+                const travelDist = 100 + (i % 3) * 35;
+                let minY = Math.max(25, wy - travelDist / 2);
+                let maxY = Math.min(CONFIG.HEIGHT - wh - 25, wy + travelDist / 2);
+
+                if (maxY - minY < 100) {
+                    if (minY <= 35) {
+                        maxY = Math.min(CONFIG.HEIGHT - wh - 25, minY + 120);
+                    } else if (maxY >= CONFIG.HEIGHT - wh - 35) {
+                        minY = Math.max(25, maxY - 120);
+                    }
+                }
+
                 this.walls.push({
-                    x: M.WALL_X_MIN + R() * M.WALL_X_RANGE,
-                    y: M.WALL_Y_MIN + R() * M.WALL_Y_RANGE,
-                    w: M.WALL_WIDTH,
-                    h: M.WALL_HEIGHT_MIN + R() * M.WALL_HEIGHT_RANGE
+                    x: wx,
+                    y: Math.max(minY, Math.min(maxY, wy)),
+                    w: ww,
+                    h: wh,
+                    isMoving: isMovingLevel,
+                    baseY: wy,
+                    minY: minY,
+                    maxY: maxY,
+                    dir: (i % 2 === 0) ? 1 : -1,
+                    speed: 50 + (i % 4) * 12 // Dynamic speed between 50 and 86 px/s
                 });
             }
 
@@ -38,6 +63,42 @@ const World = {
         }
 
         return this.walls;
+    },
+
+    // Update moving walls for Level 3+
+    updateWalls(walls, dt, level, player, enemies) {
+        if (!walls || !walls.length || level < 3) return;
+
+        for (let i = 0; i < walls.length; i++) {
+            const w = walls[i];
+            if (!w.isMoving) continue;
+
+            w.y += w.dir * w.speed * dt;
+            if (w.y <= w.minY) {
+                w.y = w.minY;
+                w.dir = 1;
+            } else if (w.y >= w.maxY) {
+                w.y = w.maxY;
+                w.dir = -1;
+            }
+        }
+
+        // Resolve collision if a wall moves into the player
+        if (player && typeof player.x === 'number') {
+            Collision.slideResolve(player, player.radius, walls);
+            player.x = Math.max(player.radius + 2, Math.min(CONFIG.WIDTH - player.radius - 2, player.x));
+            player.y = Math.max(player.radius + 2, Math.min(CONFIG.HEIGHT - player.radius - 2, player.y));
+        }
+
+        // Resolve collision for active enemies
+        if (enemies && enemies.length) {
+            for (let i = 0; i < enemies.length; i++) {
+                const n = enemies[i];
+                if (!n.dead) {
+                    Collision.slideResolve(n, n.radius, walls);
+                }
+            }
+        }
     },
 
     // Flood-fill to check left-to-right reachability
@@ -157,7 +218,8 @@ const World = {
             dead: false,
             hitFlash: 0,
             deathTimer: 0,
-            animPhase: Math.random() * Math.PI * 2
+            animPhase: Math.random() * Math.PI * 2,
+            animTimer: Math.random() * 4
         };
     },
 
