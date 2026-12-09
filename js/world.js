@@ -15,53 +15,61 @@ const World = {
         };
     },
 
-    // Generate walls for a level
+    // Battle-City-inspired, deterministic tactical layouts per sector.
+    // Coordinates are authored in world space; wall kinds affect collision and damage.
     generateWalls(seed, level) {
-        const M = CONFIG.MAP;
-        const R = this.createRNG(seed + level * 7919);
-        const isMovingLevel = level >= 3;
-
-        for (let attempt = 0; attempt < M.MAX_GEN_ATTEMPTS; attempt++) {
-            this.walls = [];
-            const numWalls = M.MIN_WALLS + Math.floor(R() * (M.MAX_EXTRA_WALLS + 1));
-
-            for (let i = 0; i < numWalls; i++) {
-                const wx = M.WALL_X_MIN + R() * M.WALL_X_RANGE;
-                const wy = M.WALL_Y_MIN + R() * M.WALL_Y_RANGE;
-                const ww = M.WALL_WIDTH;
-                const wh = M.WALL_HEIGHT_MIN + R() * M.WALL_HEIGHT_RANGE;
-
-                // Configure vertical movement parameters for Level 3 and above
-                const travelDist = 100 + (i % 3) * 35;
-                let minY = Math.max(25, wy - travelDist / 2);
-                let maxY = Math.min(CONFIG.HEIGHT - wh - 25, wy + travelDist / 2);
-
-                if (maxY - minY < 100) {
-                    if (minY <= 35) {
-                        maxY = Math.min(CONFIG.HEIGHT - wh - 25, minY + 120);
-                    } else if (maxY >= CONFIG.HEIGHT - wh - 35) {
-                        minY = Math.max(25, maxY - 120);
-                    }
-                }
-
-                this.walls.push({
-                    x: wx,
-                    y: Math.max(minY, Math.min(maxY, wy)),
-                    w: ww,
-                    h: wh,
-                    isMoving: isMovingLevel,
-                    baseY: wy,
-                    minY: minY,
-                    maxY: maxY,
-                    dir: (i % 2 === 0) ? 1 : -1,
-                    speed: 50 + (i % 4) * 12 // Dynamic speed between 50 and 86 px/s
-                });
-            }
-
-            // Verify path exists from left to right
-            if (this.verifyReachability()) break;
-        }
-
+        const layouts = {
+            1: [
+                // Nexus guard: two offset bunker wings, leaving a clear eastern exit.
+                [90, 210, 16, 120, 'steel'], [40, 210, 50, 16, 'steel'],
+                [40, 314, 50, 16, 'steel'],
+                [164, 174, 20, 50, 'brick'], [164, 316, 20, 50, 'brick'],
+                // Open-field cover pockets.
+                [330, 112, 24, 88, 'brick'], [430, 342, 24, 92, 'brick'],
+                [585, 185, 24, 84, 'steel']
+            ],
+            2: [
+                // Branching L-corridors and alternating cover lanes.
+                [230, 80, 24, 150, 'brick'], [230, 206, 150, 24, 'brick'],
+                [430, 286, 24, 170, 'steel'], [430, 286, 150, 24, 'brick'],
+                [610, 90, 24, 130, 'brick'], [610, 196, 150, 24, 'brick'],
+                [90, 170, 16, 62, 'steel'], [90, 310, 16, 62, 'steel']
+            ],
+            3: [
+                // Chokepoints plus vertically moving steel barriers and laser gates.
+                [205, 70, 24, 126, 'brick'], [205, 344, 24, 126, 'brick'],
+                [360, 180, 24, 150, 'moving'], [520, 70, 24, 150, 'moving'],
+                [675, 330, 24, 140, 'moving'], [785, 180, 18, 150, 'laser'],
+                [90, 170, 16, 62, 'steel'], [90, 310, 16, 62, 'steel']
+            ],
+            4: [
+                // Final bastion: staggered choke points, moving barriers, dual laser gates.
+                [190, 70, 24, 140, 'brick'], [190, 330, 24, 140, 'brick'],
+                [340, 150, 24, 240, 'moving'], [490, 70, 24, 145, 'moving'],
+                [490, 325, 24, 145, 'moving'], [650, 170, 18, 180, 'laser'],
+                [790, 75, 18, 150, 'laser'], [90, 170, 16, 62, 'steel'],
+                [90, 310, 16, 62, 'steel']
+            ]
+        };
+        const source = layouts[Math.max(1, Math.min(4, level))] || layouts[1];
+        this.walls = source.map((item, i) => {
+            const [x, y, w, h, kind] = item;
+            const moving = kind === 'moving';
+            const travel = 52 + (i % 3) * 18;
+            return {
+                x, y, w, h, kind,
+                hp: kind === 'brick' ? 3 : Infinity,
+                maxHp: kind === 'brick' ? 3 : Infinity,
+                dead: false,
+                isMoving: moving,
+                baseY: y,
+                minY: moving ? Math.max(24, y - travel) : y,
+                maxY: moving ? Math.min(CONFIG.HEIGHT - h - 24, y + travel) : y,
+                dir: i % 2 === 0 ? 1 : -1,
+                speed: 48 + (i % 4) * 13,
+                phase: i * 0.9
+            };
+        });
         return this.walls;
     },
 
@@ -128,9 +136,6 @@ const World = {
     generateBases(seed, level, difficulty) {
         const M = CONFIG.MAP;
         const R = this.createRNG(seed + level * 7919);
-        // Skip RNG values used by wall generation (to match prototype)
-        const numWalls = M.MIN_WALLS + Math.floor(R() * (M.MAX_EXTRA_WALLS + 1));
-        for (let i = 0; i < numWalls * 4; i++) R();
 
         const baseTypes = ['O', 'B', 'G', 'O'].slice(0, Math.min(4, level));
         const bases = [];
@@ -229,6 +234,10 @@ const World = {
         bg.width = CONFIG.WIDTH;
         bg.height = CONFIG.HEIGHT;
         const g = bg.getContext('2d');
+        if (!g) {
+            console.warn('[Canvas] Offscreen 2D context unavailable; using an empty background.');
+            return bg;
+        }
 
         // Dark background
         g.fillStyle = CONFIG.COLORS.BG_DARK;
