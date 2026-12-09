@@ -548,10 +548,10 @@ if (typeof window !== 'undefined') {
 
 // Saat game dibuka: putar musik menu + tampilkan widget volume
 (function bootAudio() {
-    const boot = () => {
-        GameAudio._buildVolumeWidget();
-        GameAudio.playMusic('menu');
-    };
+    // const boot = () => {
+    //     GameAudio._buildVolumeWidget();
+    //     GameAudio.playMusic('menu');
+    // };
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
     else boot();
 })();
