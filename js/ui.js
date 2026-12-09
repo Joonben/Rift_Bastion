@@ -34,7 +34,6 @@ const UI = {
             btnSettings: document.getElementById('btn-settings'),
             btnCredits: document.getElementById('btn-credits'),
             diffSelect: document.getElementById('diff-opt'),
-            sectorSelect: document.getElementById('sector-opt'),
 
             btnResume: document.getElementById('btn-resume'),
             btnRestartPause: document.getElementById('btn-restart'),
@@ -87,11 +86,7 @@ const UI = {
                     GameAudio.playMusic('stage');   // stage dimulai -> Sour Rock
                 }
                 const diffName = E.diffSelect ? E.diffSelect.value : 'Normal';
-                const sectorVal = E.sectorSelect ? parseInt(E.sectorSelect.value, 10) : 1;
                 Game.startNewGame(diffName);
-                if (sectorVal > 1) {
-                    Game.startLevel(sectorVal);
-                }
             });
         }
 

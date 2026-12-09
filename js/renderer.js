@@ -6,10 +6,17 @@ const Renderer = {
     bgCanvas: null,
     time: 0,
     _level: 1,
+    fps: 60,
 
     init(canvas) {
         this.canvas = canvas;
-        this.ctx = canvas.getContext('2d');
+        this.ctx = null;
+        try {
+            this.ctx = canvas.getContext('2d');
+        } catch (err) {
+            console.error('[Renderer] Canvas 2D context initialization failed:', err);
+        }
+        if (!this.ctx) throw new Error('Browser tidak menyediakan CanvasRenderingContext2D. Coba browser yang mendukung HTML5 Canvas.');
         this.setLevel(1);
         this.time = 0;
     },
@@ -26,6 +33,7 @@ const Renderer = {
     // Main render call
     render(gameState, dt) {
         this.time += dt;
+        if (dt > 0) this.fps += ((1 / dt) - this.fps) * 0.08;
         const ctx = this.ctx;
         const W = CONFIG.WIDTH;
         const H = CONFIG.HEIGHT;
@@ -47,11 +55,8 @@ const Renderer = {
 
         // 3. Environment & Walls
         if (gameState.walls && gameState.walls.length) {
-            if (useSpr) {
-                Sprites.drawWalls(ctx, gameState.walls, this._level);
-            } else {
-                this.drawWalls(ctx, gameState.walls);
-            }
+            // Procedural wall materials keep brick/steel/laser gameplay states readable.
+            this.drawWalls(ctx, gameState.walls);
         }
 
         // 4. Forcefield / Shield connections
@@ -66,6 +71,7 @@ const Renderer = {
             } else {
                 this.drawBases(ctx, Bases.list);
             }
+            this.drawBasePrimitives(ctx, Bases.list);
         }
 
         // 6. Nexus Core
@@ -75,6 +81,8 @@ const Renderer = {
             } else {
                 this.drawNexus(ctx, Bases.nexus);
             }
+            // Canvas primitives are layered over the bitmap/vector sprite in every rendering mode.
+            this.drawNexusPrimitives(ctx, Bases.nexus);
         }
 
         // 7. Shard Pickups
@@ -132,6 +140,67 @@ const Renderer = {
     // FALLBACK PROCEDURAL DRAWING (when sprites fail to load)
     // =============================================
 
+
+
+    // Procedural brackets and scan rings around every base, even when bitmap sprites load.
+    drawBasePrimitives(ctx, bases) {
+        for (const base of bases) {
+            if (base.dead) continue;
+            const r = base.size * 0.62;
+            const pulse = 0.5 + 0.5 * Math.sin(this.time * 2.4 + (base.pulsePhase || 0));
+            ctx.save();
+            ctx.translate(base.x, base.y);
+            ctx.strokeStyle = base.type === 'G' ? `rgba(103,232,249,${0.5 + pulse * 0.35})` : `rgba(251,191,36,${0.45 + pulse * 0.3})`;
+            ctx.lineWidth = 1.5;
+            ctx.setLineDash([5, 5]);
+            ctx.beginPath();
+            ctx.arc(0, 0, r + 7 + pulse * 3, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.setLineDash([]);
+            const c = r + 13;
+            for (const sx of [-1, 1]) for (const sy of [-1, 1]) {
+                ctx.beginPath();
+                ctx.moveTo(sx * c, sy * (c - 10));
+                ctx.lineTo(sx * c, sy * c);
+                ctx.lineTo(sx * (c - 10), sy * c);
+                ctx.stroke();
+            }
+            ctx.restore();
+        }
+    },
+
+    // Always-visible procedural details: deliberately independent from loaded sprites.
+    drawNexusPrimitives(ctx, nexus) {
+        const pulse = 0.5 + 0.5 * Math.sin(this.time * 3.2);
+        ctx.save();
+        ctx.translate(nexus.x, nexus.y);
+        ctx.rotate(this.time * 0.22);
+        ctx.strokeStyle = `rgba(103, 232, 249, ${0.48 + pulse * 0.35})`;
+        ctx.lineWidth = 2;
+        ctx.setLineDash([7, 4]);
+        ctx.beginPath();
+        ctx.arc(0, 0, nexus.radius + 8 + pulse * 2, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.beginPath();
+        for (let i = 0; i < 8; i++) {
+            const a = i * Math.PI / 4;
+            const r1 = nexus.radius + 12;
+            const r2 = nexus.radius + 19;
+            ctx.moveTo(Math.cos(a) * r1, Math.sin(a) * r1);
+            ctx.lineTo(Math.cos(a) * r2, Math.sin(a) * r2);
+        }
+        ctx.stroke();
+        const glow = ctx.createRadialGradient(0, 0, 2, 0, 0, nexus.radius + 24);
+        glow.addColorStop(0, 'rgba(34,211,238,0.18)');
+        glow.addColorStop(1, 'rgba(34,211,238,0)');
+        ctx.fillStyle = glow;
+        ctx.beginPath();
+        ctx.arc(0, 0, nexus.radius + 24, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+    },
+
     // Draw sci-fi metallic barricades / walls
     drawWalls(ctx, walls) {
         if (!walls || !walls.length) return;
@@ -151,25 +220,48 @@ const Renderer = {
                 ctx.restore();
             }
 
+            if (w.dead) continue;
+            if (w.kind === 'laser') {
+                const pulse = 0.45 + 0.45 * (0.5 + 0.5 * Math.sin(this.time * 6 + (w.phase || 0)));
+                ctx.save();
+                ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
+                ctx.fillRect(w.x - 5, w.y, w.w + 10, w.h);
+                ctx.fillStyle = `rgba(248, 113, 113, ${pulse * 0.35})`;
+                ctx.fillRect(w.x + w.w / 2 - 7, w.y, 14, w.h);
+                ctx.shadowColor = '#fb7185';
+                ctx.shadowBlur = 18;
+                ctx.strokeStyle = `rgba(251, 113, 133, ${pulse})`;
+                ctx.lineWidth = 3;
+                ctx.beginPath(); ctx.moveTo(w.x + w.w / 2, w.y); ctx.lineTo(w.x + w.w / 2, w.y + w.h); ctx.stroke();
+                ctx.restore();
+                continue;
+            }
+
             // Outer drop shadow / ambient occlusion
             ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
             ctx.fillRect(w.x + 3, w.y + 3, w.w, w.h);
 
             // Wall body
             const wallGrad = ctx.createLinearGradient(w.x, w.y, w.x + w.w, w.y);
-            wallGrad.addColorStop(0, '#1e293b');
-            wallGrad.addColorStop(0.5, '#334155');
-            wallGrad.addColorStop(1, '#0f172a');
+            if (w.kind === 'brick') {
+                wallGrad.addColorStop(0, '#7c2d12');
+                wallGrad.addColorStop(0.5, '#c2410c');
+                wallGrad.addColorStop(1, '#431407');
+            } else {
+                wallGrad.addColorStop(0, '#1e293b');
+                wallGrad.addColorStop(0.5, '#334155');
+                wallGrad.addColorStop(1, '#0f172a');
+            }
             ctx.fillStyle = wallGrad;
             ctx.fillRect(w.x, w.y, w.w, w.h);
 
             // Border seam
-            ctx.strokeStyle = w.isMoving ? '#38bdf8' : '#475569';
+            ctx.strokeStyle = w.isMoving ? '#38bdf8' : (w.kind === 'brick' ? '#fb923c' : '#94a3b8');
             ctx.lineWidth = 1;
             ctx.strokeRect(w.x + 0.5, w.y + 0.5, w.w - 1, w.h - 1);
 
             // Tech core stripes
-            ctx.fillStyle = 'rgba(34, 211, 238, 0.35)';
+            ctx.fillStyle = w.kind === 'brick' ? 'rgba(254, 215, 170, 0.45)' : 'rgba(34, 211, 238, 0.35)';
             const stripeGap = 20;
             for (let sy = w.y + 6; sy < w.y + w.h - 6; sy += stripeGap) {
                 ctx.fillRect(w.x + 4, sy, w.w - 8, 2);
@@ -184,6 +276,28 @@ const Renderer = {
 
         ctx.save();
         for (const gen of generators) {
+            // Procedural hexagonal forcefield dome around the generator.
+            const domeR = gen.size * 0.92;
+            const domePulse = 0.16 + 0.10 * (0.5 + 0.5 * Math.sin(this.time * 3 + (gen.pulsePhase || 0)));
+            ctx.save();
+            ctx.translate(gen.x, gen.y);
+            ctx.fillStyle = `rgba(34, 211, 238, ${domePulse * 0.28})`;
+            ctx.strokeStyle = `rgba(103, 232, 249, ${domePulse + 0.18})`;
+            ctx.lineWidth = 1.2;
+            ctx.beginPath(); ctx.arc(0, 0, domeR, Math.PI, Math.PI * 2); ctx.closePath(); ctx.fill(); ctx.stroke();
+            for (let row = 0; row < 4; row++) {
+                const yy = -domeR + row * (domeR * 0.48);
+                const half = Math.sqrt(Math.max(0, domeR * domeR - yy * yy));
+                ctx.beginPath(); ctx.moveTo(-half, yy); ctx.lineTo(half, yy); ctx.stroke();
+            }
+            for (let col = -2; col <= 2; col++) {
+                ctx.beginPath();
+                ctx.moveTo(col * 15, -domeR);
+                ctx.lineTo(col * 22, 0);
+                ctx.lineTo(col * 15, domeR * 0.15);
+                ctx.stroke();
+            }
+            ctx.restore();
             for (const base of bases) {
                 if (base === gen || base.dead) continue;
                 const d = Collision.distance(gen, base);
@@ -639,6 +753,27 @@ const Renderer = {
                 ctx.stroke();
             }
 
+            // Rail Lancer: layered vector beam and geometric muzzle/impact glint.
+            if (b.weaponIndex === 2) {
+                const tailX = b.trail && b.trail.length >= 2 ? b.trail[0] : b.prevX;
+                const tailY = b.trail && b.trail.length >= 2 ? b.trail[1] : b.prevY;
+                ctx.save();
+                ctx.lineCap = 'round';
+                ctx.strokeStyle = 'rgba(245, 158, 11, 0.28)';
+                ctx.lineWidth = 10;
+                ctx.beginPath(); ctx.moveTo(tailX, tailY); ctx.lineTo(b.x, b.y); ctx.stroke();
+                ctx.strokeStyle = '#fde68a';
+                ctx.lineWidth = 2;
+                ctx.beginPath(); ctx.moveTo(tailX, tailY); ctx.lineTo(b.x, b.y); ctx.stroke();
+                ctx.fillStyle = '#fff7ed';
+                ctx.translate(b.x, b.y);
+                ctx.rotate(Math.atan2(b.vy, b.vx));
+                ctx.beginPath();
+                ctx.moveTo(7, 0); ctx.lineTo(0, -5); ctx.lineTo(-7, 0); ctx.lineTo(0, 5);
+                ctx.closePath(); ctx.fill();
+                ctx.restore();
+            }
+
             // Bullet Head
             ctx.fillStyle = '#ffffff';
             ctx.beginPath();
@@ -724,29 +859,50 @@ const Renderer = {
         }
     },
 
-    // Debug Mode Overlay (F3)
+    // Debug Mode Overlay (F3): FSM, hitboxes, LOS and AI ranges.
     drawDebugOverlay(ctx, npcs, player, nexus) {
         ctx.save();
-        for (const n of npcs) {
+        ctx.font = '10px monospace';
+        for (const n of npcs || []) {
             if (n.dead) continue;
-            // Aggro radius
-            ctx.strokeStyle = 'rgba(250, 204, 21, 0.3)';
+            ctx.strokeStyle = 'rgba(250, 204, 21, 0.28)';
             ctx.lineWidth = 1;
-            ctx.beginPath();
-            ctx.arc(n.x, n.y, n.config.senseRange, 0, Math.PI * 2);
-            ctx.stroke();
+            ctx.beginPath(); ctx.arc(n.x, n.y, n.config.senseRange, 0, Math.PI * 2); ctx.stroke();
+            ctx.strokeStyle = 'rgba(96, 165, 250, 0.28)';
+            ctx.beginPath(); ctx.arc(n.anchorX, n.anchorY, n.leash, 0, Math.PI * 2); ctx.stroke();
 
-            // Leash radius
-            ctx.strokeStyle = 'rgba(96, 165, 250, 0.25)';
-            ctx.beginPath();
-            ctx.arc(n.anchorX, n.anchorY, n.leash, 0, Math.PI * 2);
-            ctx.stroke();
+            // Enemy hitbox
+            ctx.strokeStyle = '#fef08a';
+            ctx.strokeRect(n.x - n.radius, n.y - n.radius, n.radius * 2, n.radius * 2);
 
-            // State label
+            // Line of sight to player: green = visible, red = blocked/out of range.
+            if (player) {
+                const visible = Collision.lineOfSight(n, player, Game.walls) &&
+                    Collision.distance(n, player) <= n.config.senseRange * Game.difficulty.aggroMult;
+                ctx.strokeStyle = visible ? 'rgba(74, 222, 128, 0.85)' : 'rgba(248, 113, 113, 0.45)';
+                ctx.setLineDash([5, 4]);
+                ctx.beginPath(); ctx.moveTo(n.x, n.y); ctx.lineTo(player.x, player.y); ctx.stroke();
+                ctx.setLineDash([]);
+            }
+            const label = `${n.state} ${Math.ceil(n.hp)}/${Math.ceil(n.maxHp)}`;
+            const labelW = ctx.measureText(label).width + 8;
+            ctx.fillStyle = 'rgba(2, 6, 23, 0.82)';
+            ctx.fillRect(n.x - labelW / 2, n.y + n.radius + 5, labelW, 14);
             ctx.fillStyle = '#e2e8f0';
-            ctx.font = '10px monospace';
-            ctx.fillText(n.state, n.x - 12, n.y + n.radius + 14);
+            ctx.fillText(label, n.x - labelW / 2 + 4, n.y + n.radius + 15);
         }
+        if (player) {
+            ctx.strokeStyle = '#ffffff';
+            ctx.strokeRect(player.x - player.radius, player.y - player.radius, player.radius * 2, player.radius * 2);
+        }
+        if (nexus) {
+            ctx.strokeStyle = '#22d3ee';
+            ctx.beginPath(); ctx.arc(nexus.x, nexus.y, nexus.radius, 0, Math.PI * 2); ctx.stroke();
+        }
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillText('F3 DEBUG: FSM / HITBOX / LINE OF SIGHT', 12, 18);
+        ctx.fillStyle = this.fps >= 55 ? '#86efac' : '#fca5a5';
+        ctx.fillText(`FPS: ${Math.round(this.fps)} / 60`, CONFIG.WIDTH - 105, 18);
         ctx.restore();
     }
 };

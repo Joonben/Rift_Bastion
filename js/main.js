@@ -43,8 +43,18 @@ window.addEventListener('DOMContentLoaded', async () => {
         }
     }
 
-    // Initialize Game Engine
-    Game.init(canvas);
+    // Initialize Game Engine with an explicit Canvas fallback message.
+    try {
+        Game.init(canvas);
+    } catch (err) {
+        console.error('[Startup] Game initialization failed:', err);
+        const message = document.createElement('div');
+        message.setAttribute('role', 'alert');
+        message.style.cssText = 'position:absolute;inset:0;display:grid;place-items:center;padding:32px;background:#090f1d;color:#fecaca;font:16px system-ui;text-align:center;z-index:9999';
+        message.textContent = `Game tidak dapat dijalankan: ${err.message}. Gunakan browser modern yang mendukung HTML5 Canvas 2D.`;
+        (document.getElementById('game-container') || document.body).appendChild(message);
+        return;
+    }
 
     // URL parameter support (e.g. ?level=3)
     const urlParams = new URLSearchParams(window.location.search);

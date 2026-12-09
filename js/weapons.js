@@ -3,6 +3,15 @@
 const Weapons = {
     playerBullets: [],
     enemyBullets: [],
+    playerBulletPool: [],
+    enemyBulletPool: [],
+
+    acquireBullet(pool) { return pool.pop() || {}; },
+    recycleBullet(bullet, pool) {
+        bullet.trail = null;
+        bullet.hitSet = null;
+        pool.push(bullet);
+    },
 
     // Fire player weapon
     fire(player, mouseX, mouseY, weaponIndex) {
@@ -16,19 +25,18 @@ const Weapons = {
 
         for (let i = 0; i < w.count; i++) {
             const spread = angle + (Math.random() - 0.5) * w.spread;
-            this.playerBullets.push({
+            const bullet = this.acquireBullet(this.playerBulletPool);
+            Object.assign(bullet, {
                 x: player.x + Math.cos(angle) * 14,
                 y: player.y + Math.sin(angle) * 14,
+                prevX: player.x + Math.cos(angle) * 14,
+                prevY: player.y + Math.sin(angle) * 14,
                 vx: Math.cos(spread) * w.speed,
                 vy: Math.sin(spread) * w.speed,
-                damage: w.damage,
-                life: w.life,
-                pierce: w.pierce || 1,
-                trail: [],
-                hitSet: new Set(),
-                color: w.color,
-                weaponIndex: weaponIndex
+                damage: w.damage, life: w.life, pierce: w.pierce || 1,
+                trail: [], hitSet: new Set(), color: w.color, weaponIndex
             });
+            this.playerBullets.push(bullet);
         }
 
         // Apply heat
@@ -68,16 +76,14 @@ const Weapons = {
             (enemy.type === 'sniper' ? 0 : (Math.random() - 0.5) * 0.16);
         const speed = enemy.type === 'sniper' ? enemy.config.bulletSpeed : 260;
 
-        this.enemyBullets.push({
-            x: enemy.x,
-            y: enemy.y,
-            vx: Math.cos(angle) * speed,
-            vy: Math.sin(angle) * speed,
+        const bullet = this.acquireBullet(this.enemyBulletPool);
+        Object.assign(bullet, {
+            x: enemy.x, y: enemy.y, prevX: enemy.x, prevY: enemy.y,
+            vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed,
             damage: enemy.config.damage * difficulty.damageMult,
-            life: 3,
-            color: enemy.config.color,
-            big: enemy.type === 'sniper'
+            life: 3, color: enemy.config.color, big: enemy.type === 'sniper'
         });
+        this.enemyBullets.push(bullet);
     },
 
     // Update all bullets
@@ -92,11 +98,17 @@ const Weapons = {
                 b.trail.splice(0, 2);
             }
 
+            b.prevX = b.x; b.prevY = b.y;
             b.x += b.vx * dt;
             b.y += b.vy * dt;
             b.life -= dt;
 
-            let dead = b.life <= 0 || Collision.pointInWall(b.x, b.y, walls);
+            const wallHit = Collision.firstWallOnSegment(b.prevX, b.prevY, b.x, b.y, walls, 2);
+            if (wallHit && wallHit.kind === 'brick') {
+                wallHit.hp -= b.damage >= 40 ? 2 : 1;
+                if (wallHit.hp <= 0) wallHit.dead = true;
+            }
+            let dead = b.life <= 0 || !!wallHit;
 
             // Check NPC hits
             if (!dead) {
@@ -129,17 +141,19 @@ const Weapons = {
             if (dead) {
                 Effects.emitHit(b.x, b.y, '#fff');
                 this.playerBullets.splice(i, 1);
+                this.recycleBullet(b, this.playerBulletPool);
             }
         }
 
         // Update enemy bullets
         for (let i = this.enemyBullets.length - 1; i >= 0; i--) {
             const b = this.enemyBullets[i];
+            b.prevX = b.x; b.prevY = b.y;
             b.x += b.vx * dt;
             b.y += b.vy * dt;
             b.life -= dt;
 
-            let dead = b.life <= 0 || Collision.pointInWall(b.x, b.y, walls);
+            let dead = b.life <= 0 || !!Collision.firstWallOnSegment(b.prevX, b.prevY, b.x, b.y, walls, 2);
 
             // Check player hit
             if (!dead && Collision.distance(b, player) < player.radius + 3 && player.invulnerable <= 0) {
@@ -157,6 +171,7 @@ const Weapons = {
 
             if (dead) {
                 this.enemyBullets.splice(i, 1);
+                this.recycleBullet(b, this.enemyBulletPool);
             }
         }
     },
@@ -250,7 +265,7 @@ const Weapons = {
 
     // Clear all bullets
     clear() {
-        this.playerBullets = [];
-        this.enemyBullets = [];
+        while (this.playerBullets.length) this.recycleBullet(this.playerBullets.pop(), this.playerBulletPool);
+        while (this.enemyBullets.length) this.recycleBullet(this.enemyBullets.pop(), this.enemyBulletPool);
     }
 };
