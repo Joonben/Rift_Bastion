@@ -11,11 +11,6 @@ const GameAudio = (() => {
     let musicVol = 0.4;
     let muted = false;
 
-    // Music state
-    let musicOscs = [];
-    let musicLFOs = [];
-    let musicPlaying = false;
-
     // Sound buffer pool
     const soundBuffers = {};
     const POOL_SIZE = 4;
@@ -60,6 +55,7 @@ const GameAudio = (() => {
     function setMasterVolume(v) {
         masterVol = Math.max(0, Math.min(1, v));
         if (masterGain) masterGain.gain.value = muted ? 0 : masterVol;
+        _applyBgmVolume();
     }
 
     function setSfxVolume(v) {
@@ -70,11 +66,15 @@ const GameAudio = (() => {
     function setMusicVolume(v) {
         musicVol = Math.max(0, Math.min(1, v));
         if (musicGain) musicGain.gain.value = musicVol;
+        _applyBgmVolume();
+        _syncWidget();
     }
 
     function toggleMute() {
         muted = !muted;
         if (masterGain) masterGain.gain.value = muted ? 0 : masterVol;
+        _applyBgmVolume();
+        _syncWidget();
         return muted;
     }
 
@@ -386,83 +386,126 @@ const GameAudio = (() => {
         }
     }
 
-    // ---- Background Music (Generative Ambient Drone) ----
+    // ---- Background Music (file-based BGM) ----
 
-    function startMusic() {
-        _ensureCtx();
-        if (!ctx || musicPlaying) return;
-        musicPlaying = true;
+    const TRACKS = {
+        menu:  'assets/audio/dungeon_boss.mp3',   // saat game dibuka / main menu
+        stage: 'assets/audio/sour_rock.mp3'       // saat stage dimulai
+    };
+    const trackEls = {};
+    let currentTrack = null;   // lagu yang sedang diputar
+    let wantedTrack = null;    // lagu yang diminta terakhir
+    let unlockBound = false;
 
-        // Drone root frequencies
-        const droneFreqs = [55, 82.5, 110]; // A1, ~E2, A2
-        const lfoRates = [0.07, 0.11, 0.05];
+    function _getTrack(name) {
+        if (!trackEls[name]) {
+            const el = new Audio(TRACKS[name]);
+            el.loop = true;
+            el.preload = 'auto';
+            trackEls[name] = el;
+        }
+        return trackEls[name];
+    }
 
-        for (let i = 0; i < droneFreqs.length; i++) {
-            // Main oscillator
-            const osc = ctx.createOscillator();
-            osc.type = i === 0 ? 'sawtooth' : 'sine';
-            osc.frequency.value = droneFreqs[i];
+    function _applyBgmVolume() {
+        const v = muted ? 0 : Math.max(0, Math.min(1, masterVol * musicVol));
+        for (const k in trackEls) trackEls[k].volume = v;
+    }
 
-            // Gain for this voice
-            const voiceGain = ctx.createGain();
-            voiceGain.gain.value = i === 0 ? 0.06 : 0.08;
+    // Browser memblokir autoplay sebelum ada interaksi; kalau diblokir,
+    // musik dimulai pada klik / tombol keyboard pertama.
+    function _waitForUnlock() {
+        if (unlockBound) return;
+        unlockBound = true;
+        const unlock = () => {
+            ['click', 'keydown'].forEach(ev => document.removeEventListener(ev, unlock));
+            unlockBound = false;
+            if (wantedTrack) playMusic(wantedTrack);
+        };
+        ['click', 'keydown'].forEach(ev => document.addEventListener(ev, unlock));
+    }
 
-            // Low-pass filter for warmth
-            const filter = ctx.createBiquadFilter();
-            filter.type = 'lowpass';
-            filter.frequency.value = 300 + i * 100;
-            filter.Q.value = 1;
-
-            // LFO to modulate filter cutoff
-            const lfo = ctx.createOscillator();
-            lfo.type = 'sine';
-            lfo.frequency.value = lfoRates[i];
-
-            const lfoGain = ctx.createGain();
-            lfoGain.gain.value = 100 + i * 50;
-
-            lfo.connect(lfoGain);
-            lfoGain.connect(filter.frequency);
-
-            // Also modulate volume slightly with another LFO
-            const lfoVol = ctx.createOscillator();
-            lfoVol.type = 'sine';
-            lfoVol.frequency.value = lfoRates[i] * 0.5;
-            const lfoVolGain = ctx.createGain();
-            lfoVolGain.gain.value = 0.02;
-            lfoVol.connect(lfoVolGain);
-            lfoVolGain.connect(voiceGain.gain);
-
-            osc.connect(filter);
-            filter.connect(voiceGain);
-            voiceGain.connect(musicGain);
-
-            osc.start();
-            lfo.start();
-            lfoVol.start();
-
-            musicOscs.push(osc, lfo, lfoVol);
-            musicLFOs.push(lfoGain, lfoVolGain, voiceGain, filter);
+    function playMusic(name) {
+        if (!TRACKS[name]) return;
+        wantedTrack = name;
+        if (currentTrack && currentTrack !== name) {
+            const old = trackEls[currentTrack];
+            old.pause();
+            old.currentTime = 0;
+            currentTrack = null;
+        }
+        const el = _getTrack(name);
+        _applyBgmVolume();
+        currentTrack = name;
+        const p = el.play();
+        if (p && p.catch) {
+            p.catch(err => {
+                if (currentTrack === name) currentTrack = null;
+                if (err && err.name === 'NotAllowedError') _waitForUnlock();
+            });
         }
     }
 
+    function startMusic() { playMusic('stage'); }   // dipakai tombol INITIALIZE MISSION
+
     function stopMusic() {
-        if (!musicPlaying) return;
-        musicPlaying = false;
-
-        // Stop all oscillators
-        for (const osc of musicOscs) {
-            try { osc.stop(); } catch (e) { /* already stopped */ }
-            try { osc.disconnect(); } catch (e) { /* ignore */ }
+        if (currentTrack && trackEls[currentTrack]) {
+            trackEls[currentTrack].pause();
+            trackEls[currentTrack].currentTime = 0;
         }
+        currentTrack = null;
+        wantedTrack = null;
+    }
 
-        // Disconnect all nodes
-        for (const node of musicLFOs) {
-            try { node.disconnect(); } catch (e) { /* ignore */ }
-        }
+    function pauseMusic() {
+        if (currentTrack && trackEls[currentTrack]) trackEls[currentTrack].pause();
+    }
 
-        musicOscs = [];
-        musicLFOs = [];
+    function resumeMusic() {
+        if (currentTrack && trackEls[currentTrack]) trackEls[currentTrack].play().catch(() => {});
+    }
+
+    // ---- Widget volume (tombol mute + slider, pojok kanan atas) ----
+
+    function _syncWidget() {
+        const s = document.getElementById('bgm-slider');
+        if (s) s.value = musicVol;
+        const b = document.getElementById('bgm-mute');
+        if (b) b.textContent = muted ? '🔇' : (musicVol === 0 ? '🔈' : '🔊');
+        const ms = document.getElementById('music-vol');    // slider di Settings
+        if (ms) ms.value = musicVol;
+        const mt = document.getElementById('mute-toggle');  // checkbox di Settings
+        if (mt) mt.checked = muted;
+    }
+
+    function _buildVolumeWidget() {
+        if (document.getElementById('bgm-widget')) return;
+
+        const style = document.createElement('style');
+        style.textContent = `
+        #bgm-widget{position:fixed;top:10px;right:10px;z-index:1000;display:flex;align-items:center;gap:8px;
+            padding:6px 10px;background:rgba(5,15,30,.75);border:1px solid rgba(0,255,255,.4);border-radius:6px}
+        #bgm-widget button{background:none;border:0;color:#8ff;font-size:18px;cursor:pointer;padding:0 2px;line-height:1}
+        #bgm-widget input[type=range]{width:90px;cursor:pointer}`;
+        document.head.appendChild(style);
+
+        const box = document.createElement('div');
+        box.id = 'bgm-widget';
+        box.innerHTML = `
+            <button id="bgm-mute" type="button" tabindex="-1" title="Mute / Unmute"></button>
+            <input id="bgm-slider" type="range" min="0" max="1" step="0.05" tabindex="-1" title="Volume musik">`;
+        document.body.appendChild(box);
+
+        const btn = box.querySelector('#bgm-mute');
+        const slider = box.querySelector('#bgm-slider');
+
+        // Cegah fokus tersangkut supaya Space / panah (kontrol game) tidak mengubah widget
+        btn.addEventListener('mousedown', e => e.preventDefault());
+        btn.addEventListener('click', () => toggleMute());
+        slider.addEventListener('input', e => setMusicVolume(parseFloat(e.target.value)));
+        slider.addEventListener('change', () => slider.blur());
+
+        _syncWidget();
     }
 
     // ---- Public API ----
@@ -476,7 +519,11 @@ const GameAudio = (() => {
         toggleMute,
         isMuted: isMutedFn,
         startMusic,
-        stopMusic
+        stopMusic,
+        playMusic,
+        pauseMusic,
+        resumeMusic,
+        _buildVolumeWidget
     };
 })();
 
@@ -498,3 +545,13 @@ if (typeof window !== 'undefined') {
         }
     } catch(e) {}
 }
+
+// Saat game dibuka: putar musik menu + tampilkan widget volume
+(function bootAudio() {
+    const boot = () => {
+        GameAudio._buildVolumeWidget();
+        GameAudio.playMusic('menu');
+    };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+    else boot();
+})();
