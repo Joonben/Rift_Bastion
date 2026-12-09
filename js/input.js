@@ -191,9 +191,9 @@ const Input = {
         return 0;
     },
 
-    /** Pause toggle — one-shot. */
+    /** Pause toggle — one-shot (Escape). */
     isPausePressed() {
-        return !!this.keysPressed['KeyP'];
+        return !!this.keysPressed['Escape'];
     },
 
     /** Restart — one-shot. */
