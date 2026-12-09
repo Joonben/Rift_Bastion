@@ -84,7 +84,7 @@ const UI = {
                 playBtnSound();
                 if (typeof GameAudio !== 'undefined') {
                     GameAudio.init();
-                    GameAudio.startMusic();
+                    GameAudio.playMusic('stage');   // stage dimulai -> Sour Rock
                 }
                 const diffName = E.diffSelect ? E.diffSelect.value : 'Normal';
                 const sectorVal = E.sectorSelect ? parseInt(E.sectorSelect.value, 10) : 1;
@@ -265,6 +265,12 @@ const UI = {
     },
 
     showScreen(screenName) {
+        // Ganti musik sesuai layar: main menu -> Dungeon Boss, gameplay -> Sour Rock
+        if (typeof GameAudio !== 'undefined') {
+            if (screenName === 'mainMenu') GameAudio.playMusic('menu');
+            else if (screenName === null) GameAudio.playMusic('stage');
+        }
+
         const screens = ['mainMenu', 'pauseMenu', 'forgeMenu', 'endMenu'];
         screens.forEach(name => {
             if (this.elements[name]) {
