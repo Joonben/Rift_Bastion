@@ -23,6 +23,32 @@ const Collision = {
         return false;
     },
 
+    // Swept projectile collision: segment from previous to current position vs AABB.
+    segmentIntersectsAABB(x1, y1, x2, y2, rx, ry, rw, rh) {
+        let tMin = 0, tMax = 1;
+        const dx = x2 - x1, dy = y2 - y1;
+        const clip = (p, q) => {
+            if (Math.abs(p) < 1e-9) return q >= 0;
+            const r = q / p;
+            if (p < 0) { if (r > tMax) return false; if (r > tMin) tMin = r; }
+            else { if (r < tMin) return false; if (r < tMax) tMax = r; }
+            return true;
+        };
+        return clip(-dx, x1 - rx) && clip(dx, rx + rw - x1) &&
+               clip(-dy, y1 - ry) && clip(dy, ry + rh - y1) && tMin <= tMax;
+    },
+
+    firstWallOnSegment(x1, y1, x2, y2, walls, radius = 0) {
+        if (!walls) return null;
+        for (const wall of walls) {
+            if (wall.dead) continue;
+            if (this.segmentIntersectsAABB(x1, y1, x2, y2,
+                wall.x - radius, wall.y - radius,
+                wall.w + radius * 2, wall.h + radius * 2)) return wall;
+        }
+        return null;
+    },
+
     // Line of sight check - sample points along line
     lineOfSight(a, b, walls) {
         const d = this.distance(a, b);
