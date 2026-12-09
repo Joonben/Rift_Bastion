@@ -6,6 +6,7 @@ const Renderer = {
     bgCanvas: null,
     time: 0,
     _level: 1,
+    fps: 60,
 
     init(canvas) {
         this.canvas = canvas;
@@ -32,6 +33,7 @@ const Renderer = {
     // Main render call
     render(gameState, dt) {
         this.time += dt;
+        if (dt > 0) this.fps += ((1 / dt) - this.fps) * 0.08;
         const ctx = this.ctx;
         const W = CONFIG.WIDTH;
         const H = CONFIG.HEIGHT;
@@ -69,6 +71,7 @@ const Renderer = {
             } else {
                 this.drawBases(ctx, Bases.list);
             }
+            this.drawBasePrimitives(ctx, Bases.list);
         }
 
         // 6. Nexus Core
@@ -78,6 +81,8 @@ const Renderer = {
             } else {
                 this.drawNexus(ctx, Bases.nexus);
             }
+            // Canvas primitives are layered over the bitmap/vector sprite in every rendering mode.
+            this.drawNexusPrimitives(ctx, Bases.nexus);
         }
 
         // 7. Shard Pickups
@@ -134,6 +139,67 @@ const Renderer = {
     // =============================================
     // FALLBACK PROCEDURAL DRAWING (when sprites fail to load)
     // =============================================
+
+
+
+    // Procedural brackets and scan rings around every base, even when bitmap sprites load.
+    drawBasePrimitives(ctx, bases) {
+        for (const base of bases) {
+            if (base.dead) continue;
+            const r = base.size * 0.62;
+            const pulse = 0.5 + 0.5 * Math.sin(this.time * 2.4 + (base.pulsePhase || 0));
+            ctx.save();
+            ctx.translate(base.x, base.y);
+            ctx.strokeStyle = base.type === 'G' ? `rgba(103,232,249,${0.5 + pulse * 0.35})` : `rgba(251,191,36,${0.45 + pulse * 0.3})`;
+            ctx.lineWidth = 1.5;
+            ctx.setLineDash([5, 5]);
+            ctx.beginPath();
+            ctx.arc(0, 0, r + 7 + pulse * 3, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.setLineDash([]);
+            const c = r + 13;
+            for (const sx of [-1, 1]) for (const sy of [-1, 1]) {
+                ctx.beginPath();
+                ctx.moveTo(sx * c, sy * (c - 10));
+                ctx.lineTo(sx * c, sy * c);
+                ctx.lineTo(sx * (c - 10), sy * c);
+                ctx.stroke();
+            }
+            ctx.restore();
+        }
+    },
+
+    // Always-visible procedural details: deliberately independent from loaded sprites.
+    drawNexusPrimitives(ctx, nexus) {
+        const pulse = 0.5 + 0.5 * Math.sin(this.time * 3.2);
+        ctx.save();
+        ctx.translate(nexus.x, nexus.y);
+        ctx.rotate(this.time * 0.22);
+        ctx.strokeStyle = `rgba(103, 232, 249, ${0.48 + pulse * 0.35})`;
+        ctx.lineWidth = 2;
+        ctx.setLineDash([7, 4]);
+        ctx.beginPath();
+        ctx.arc(0, 0, nexus.radius + 8 + pulse * 2, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.beginPath();
+        for (let i = 0; i < 8; i++) {
+            const a = i * Math.PI / 4;
+            const r1 = nexus.radius + 12;
+            const r2 = nexus.radius + 19;
+            ctx.moveTo(Math.cos(a) * r1, Math.sin(a) * r1);
+            ctx.lineTo(Math.cos(a) * r2, Math.sin(a) * r2);
+        }
+        ctx.stroke();
+        const glow = ctx.createRadialGradient(0, 0, 2, 0, 0, nexus.radius + 24);
+        glow.addColorStop(0, 'rgba(34,211,238,0.18)');
+        glow.addColorStop(1, 'rgba(34,211,238,0)');
+        ctx.fillStyle = glow;
+        ctx.beginPath();
+        ctx.arc(0, 0, nexus.radius + 24, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+    },
 
     // Draw sci-fi metallic barricades / walls
     drawWalls(ctx, walls) {
@@ -835,6 +901,8 @@ const Renderer = {
         }
         ctx.fillStyle = '#f8fafc';
         ctx.fillText('F3 DEBUG: FSM / HITBOX / LINE OF SIGHT', 12, 18);
+        ctx.fillStyle = this.fps >= 55 ? '#86efac' : '#fca5a5';
+        ctx.fillText(`FPS: ${Math.round(this.fps)} / 60`, CONFIG.WIDTH - 105, 18);
         ctx.restore();
     }
 };
