@@ -23,34 +23,36 @@ const GameAudio = (() => {
     // ---- Initialization ----
 
     function init() {
-        if (ctx) return;
+        if (ctx) return true;
         const AudioCtx = typeof window !== 'undefined' ? (window.AudioContext || window.webkitAudioContext) : null;
-        if (!AudioCtx) return;
-
+        if (!AudioCtx) {
+            console.warn('[Audio] Web Audio API tidak tersedia; game berjalan tanpa audio.');
+            return false;
+        }
         try {
             ctx = new AudioCtx();
-        } catch(e) {
-            return;
+            masterGain = ctx.createGain();
+            masterGain.gain.value = masterVol;
+            masterGain.connect(ctx.destination);
+            sfxGain = ctx.createGain();
+            sfxGain.gain.value = sfxVol;
+            sfxGain.connect(masterGain);
+            musicGain = ctx.createGain();
+            musicGain.gain.value = musicVol;
+            musicGain.connect(masterGain);
+            _generateAllBuffers();
+            return true;
+        } catch (e) {
+            console.warn('[Audio] Inisialisasi audio gagal; melanjutkan tanpa audio:', e);
+            try { if (ctx && ctx.close) ctx.close(); } catch (_) {}
+            ctx = masterGain = sfxGain = musicGain = null;
+            return false;
         }
-
-        masterGain = ctx.createGain();
-        masterGain.gain.value = masterVol;
-        masterGain.connect(ctx.destination);
-
-        sfxGain = ctx.createGain();
-        sfxGain.gain.value = sfxVol;
-        sfxGain.connect(masterGain);
-
-        musicGain = ctx.createGain();
-        musicGain.gain.value = musicVol;
-        musicGain.connect(masterGain);
-
-        _generateAllBuffers();
     }
 
     function _ensureCtx() {
         if (!ctx) init();
-        if (ctx && ctx.state === 'suspended') ctx.resume();
+        if (ctx && ctx.state === 'suspended') ctx.resume().catch(err => console.warn('[Audio] Resume ditolak:', err));
     }
 
     // ---- Volume Controls ----
@@ -360,10 +362,11 @@ const GameAudio = (() => {
         const entry = soundBuffers[soundName];
         if (!entry || !entry.buffer) return;
 
-        const source = ctx.createBufferSource();
-        source.buffer = entry.buffer;
-        source.connect(sfxGain);
-        source.start(0);
+        try {
+            const source = ctx.createBufferSource();
+            source.buffer = entry.buffer;
+            source.connect(sfxGain);
+            source.start(0);
 
         // Track in pool for overlap management
         if (entry.pool.length < POOL_SIZE) {
@@ -377,9 +380,10 @@ const GameAudio = (() => {
         entry.poolIndex = (entry.poolIndex + 1) % POOL_SIZE;
 
         // Cleanup reference after playback
-        source.onended = () => {
-            source.disconnect();
-        };
+            source.onended = () => { try { source.disconnect(); } catch (_) {} };
+        } catch (e) {
+            console.warn(`[Audio] Gagal memutar efek ${soundName}:`, e);
+        }
     }
 
     // ---- Background Music (Generative Ambient Drone) ----

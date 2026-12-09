@@ -80,6 +80,10 @@ const Sprites = {
         bg.width = CONFIG.WIDTH;
         bg.height = CONFIG.HEIGHT;
         const g = bg.getContext('2d');
+        if (!g) {
+            console.warn('[Sprites] Offscreen 2D context unavailable; using an empty background.');
+            return bg;
+        }
 
         const lvl = Math.max(1, Math.min(4, level));
         const floorImg = this.get(`floor_${lvl}`);
