@@ -1,105 +1,159 @@
 # RIFT BASTION: Siege of the Nexus
+
 ## 2D Top-Down Sci-Fi Arcade Shooter
 
-**RIFT BASTION: Siege of the Nexus** adalah game 2D Top-Down Arcade Shooter bergaya retro-futuristik militer yang dibangun menggunakan teknologi web standar (**HTML5 Canvas 2D, CSS3, dan Vanilla JavaScript**) tanpa ketergantungan pada library atau framework eksternal.
+**RIFT BASTION: Siege of the Nexus** adalah game 2D Top-Down Arcade Shooter bergaya retro-futuristik militer yang dikembangkan menggunakan teknologi web standar, yaitu **HTML5 Canvas 2D, CSS3, dan Vanilla JavaScript**, tanpa ketergantungan pada library maupun framework eksternal.
 
 Pemain berperan sebagai prajurit lapis baja elit yang ditugaskan mempertahankan reaktor utama **Nexus Core** di sektor barat sambil menghancurkan pangkalan-pangkalan musuh di sektor timur yang terus mengirimkan gelombang penyerbuan (*Raid Phase*).
 
----
+Game ini dapat dimainkan langsung melalui browser tanpa perlu melakukan instalasi maupun konfigurasi tambahan.
 
-## 🎮\ Fitur Utama
+## 🌐 Live Demo
 
-1. **Rendering HTML5 Canvas Berkecepatan Tinggi**:
-   - Sistem rendering berbasis *fixed timestep* (60 FPS) dengan akumulator waktu untuk stabilitas fisika.
-   - Efek pencahayaan neon prosedural, *glow & bloom imitation* dengan *additive blending* (`lighter`).
-   - *Screen shake* dinamis, *dash energy trails*, *muzzle flash*, partikel hancur, dan *floating combat text*.
+**Mainkan RIFT BASTION secara langsung melalui browser:**
 
-2. **Sistem Tempur & Tiga Senjata Taktis**:
-   - **Pulse Blaster**: Senjata penembak beruntun berfrekuensi tinggi (6 tembakan/detik, 10 damage).
-   - **Scatter Burst**: Senjata shotgun sebaran plasma 5 proyektil (1.6 tembakan/detik, 6 damage/peluru).
-   - **Rail Lancer**: Meriam laser penetrasi berkecepatan tinggi yang dapat menembus 2 sasaran sekaligus (0.8 tembakan/detik, 45 damage).
-   - **Mekanik Heat & Overheat**: Penggunaan senjata terus menerus akan menaikkan panas. Saat mencapai 100%, sistem senjata terkunci selama 1.6 detik.
+🔗 **https://rift-bastion.vercel.app/**
 
-3. **Mekanik Gerakan & Dash Taktis**:
-   - Kontrol pergerakan responsif WASD / Arrow Keys.
-   - *Dash* berkecepatan tinggi (1170 px/s) menggunakan stamina (35 stamina) dengan *invulnerability frame* singkat (0.18s) dan *energy trail*.
+| Informasi | Keterangan |
+|---|---|
+| Nama Game | RIFT BASTION: Siege of the Nexus |
+| Genre | 2D Top-Down Arcade Shooter |
+| Platform | Web Browser |
+| Rendering | HTML5 Canvas 2D |
+| Bahasa Pemrograman | JavaScript |
+| Styling | CSS3 |
+| Deployment | Vercel |
+| Status | Online |
 
-4. **Sistem AI Musuh Cerdas (Finite State Machine)**:
-   - 6 Status AI: `PATROL`, `ALERT`, `CHASE`, `ATTACK`, `RETREAT`, `RAID`.
-   - *Line of Sight (LOS)* dengan algoritma raymarching menembus/terhalang dinding arena.
-   - *Alarm Chaining*: Musuh yang terpicu menyebarkan sinyal bahaya ke sekutu terdekat dalam radius 220 px.
-   - *Steering & Separation*: Algoritma boid separation agar musuh tidak bertumpuk.
-   - 4 Kelas Musuh:
-     - **Guard**: Robot patroli lapis baja dengan meriam ganda.
-     - **Skirmisher**: Unit drone gesit berkecepatan tinggi.
-     - **Sniper**: Unit penembak jarak jauh dengan laser bidik (*telegraph sight*) sebelum menembak.
-     - **Brute**: Robot raksasa dengan armor tebal dan serangan tubrukan jarak dekat.
-
-5. **Sistem Pangkalan & Energi (Base Assault)**:
-   - **Nexus Core**: Reaktor pusat pemain (300 HP awal).
-   - **Outpost (O)**: Pangkalan pertahanan musuh (300 HP).
-   - **Barracks (B)**: Pabrik perakitan yang memunculkan Skirmisher secara berkala (420 HP).
-   - **Generator (G)**: Pembangkit medan gaya yang memberikan perisai reduksi damage 30% ke pangkalan kawan dalam radius 260 px. Menghancurkannya mengaktifkan mode *Overclock* (tembakan bebas panas selama 6 detik).
-
-6. **Nexus Forge & Progresi Level**:
-   - Shard dijatuhkan saat menghancurkan musuh dan pangkalan, memiliki sistem magnetik mendekati pemain (radius 70 px).
-   - Setelah membersihkan semua pangkalan di suatu sektor, pemain mengakses **Nexus Forge** untuk membeli upgrade:
-     - *Nano-Armor*: +25 Max HP Pemain.
-     - *Cryo Sink*: +8/detik pendinginan senjata.
-     - *Core Shielding*: +80 HP Nexus.
-     - *Servo Boost*: +6/detik regenerasi stamina.
-   - 4 Level sektor dengan peta dan penempatan pangkalan prosedural berbasis *seed*.
-
-7. **Adaptive Difficulty Director**:
-   - Memantau metrik performa pemain (akurasi tembakan, rasio damage diterima, dan *kill-rate*).
-   - Menyesuaikan laju kemunculan gelombang musuh secara dinamis agar permainan tetap menantang dan adil.
-   - 4 Pilihan Kesulitan: *Easy, Normal, Hard, Insane*.
-
-8. **Sintesis Audio Prosedural (Web Audio API)**:
-   - Seluruh efek suara (tembakan, ledakan, dash, overheat, alarm raid, pickup shard, upgrade, UI) disintesis secara dinamis tanpa ketergantungan file audio eksternal.
-   - Pengaturan volume (Master, SFX, Music) dan tombol Mute.
+> **Catatan:** Game dapat diakses melalui browser desktop modern. Tidak diperlukan proses instalasi untuk memainkan versi online.
 
 ---
 
-##  Struktur Direktori Proyek
+## 🎮 Fitur Utama
 
-```
+### 1. Rendering HTML5 Canvas Berkecepatan Tinggi
+
+- Sistem rendering berbasis *fixed timestep* (60 FPS) dengan akumulator waktu untuk stabilitas fisika.
+- Efek pencahayaan neon prosedural, *glow & bloom imitation* dengan *additive blending* (`lighter`).
+- *Screen shake* dinamis, *dash energy trails*, *muzzle flash*, partikel hancur, dan *floating combat text*.
+
+### 2. Sistem Tempur & Tiga Senjata Taktis
+
+- **Pulse Blaster**: Senjata penembak beruntun berfrekuensi tinggi (6 tembakan/detik, 10 damage).
+- **Scatter Burst**: Senjata shotgun sebaran plasma dengan 5 proyektil (1.6 tembakan/detik, 6 damage/peluru).
+- **Rail Lancer**: Meriam laser penetrasi berkecepatan tinggi yang dapat menembus 2 sasaran sekaligus (0.8 tembakan/detik, 45 damage).
+- **Heat & Overheat Mechanic**: Penggunaan senjata secara terus-menerus akan meningkatkan panas. Ketika mencapai 100%, sistem senjata terkunci selama 1.6 detik.
+
+### 3. Mekanik Gerakan & Dash Taktis
+
+- Kontrol pergerakan responsif menggunakan WASD / Arrow Keys.
+- *Dash* berkecepatan tinggi (1170 px/s).
+- Mengonsumsi 35 stamina.
+- Memberikan *invulnerability frame* selama 0.18 detik.
+- Dilengkapi efek *energy trail*.
+
+### 4. Sistem AI Musuh Cerdas (Finite State Machine)
+
+- 6 status AI: `PATROL`, `ALERT`, `CHASE`, `ATTACK`, `RETREAT`, dan `RAID`.
+- *Line of Sight (LOS)* menggunakan algoritma raymarching untuk mendeteksi penghalang dinding arena.
+- *Alarm Chaining*: Musuh yang terpicu menyebarkan sinyal bahaya ke sekutu terdekat dalam radius 220 px.
+- *Steering & Separation*: Algoritma boid separation agar musuh tidak bertumpuk.
+
+**Empat kelas musuh:**
+
+| Musuh | Deskripsi |
+|---|---|
+| Guard | Robot patroli lapis baja dengan meriam ganda. |
+| Skirmisher | Unit drone gesit dengan kecepatan tinggi. |
+| Sniper | Unit penembak jarak jauh dengan laser bidik (*telegraph sight*) sebelum menembak. |
+| Brute | Robot raksasa dengan armor tebal dan serangan tubrukan jarak dekat. |
+
+### 5. Sistem Pangkalan & Energi (Base Assault)
+
+- **Nexus Core**: Reaktor pusat pemain dengan 300 HP awal.
+- **Outpost (O)**: Pangkalan pertahanan musuh dengan 300 HP.
+- **Barracks (B)**: Pabrik perakitan yang memunculkan Skirmisher secara berkala dengan 420 HP.
+- **Generator (G)**: Pembangkit medan gaya yang memberikan perlindungan reduksi damage sebesar 30% kepada pangkalan kawan dalam radius 260 px.
+
+Menghancurkan Generator akan mengaktifkan mode **Overclock**, yaitu tembakan bebas panas selama 6 detik.
+
+### 6. Nexus Forge & Progresi Level
+
+- Shard dijatuhkan saat menghancurkan musuh dan pangkalan.
+- Shard memiliki sistem magnetik yang menariknya mendekati pemain dalam radius 70 px.
+- Setelah membersihkan seluruh pangkalan di suatu sektor, pemain dapat mengakses **Nexus Forge** untuk membeli upgrade.
+
+**Daftar upgrade:**
+
+| Upgrade | Efek |
+|---|---|
+| Nano-Armor | +25 Max HP Pemain |
+| Cryo Sink | +8/detik pendinginan senjata |
+| Core Shielding | +80 HP Nexus |
+| Servo Boost | +6/detik regenerasi stamina |
+
+Tersedia 4 level sektor dengan peta dan penempatan pangkalan prosedural berbasis *seed*.
+
+### 7. Adaptive Difficulty Director
+
+- Memantau metrik performa pemain, termasuk akurasi tembakan, rasio damage yang diterima, dan *kill-rate*.
+- Menyesuaikan laju kemunculan gelombang musuh secara dinamis.
+- Menjaga keseimbangan tingkat kesulitan permainan.
+
+**Pilihan tingkat kesulitan:**
+- Easy
+- Normal
+- Hard
+- Insane
+
+### 8. Sintesis Audio Prosedural (Web Audio API)
+
+- Seluruh efek suara seperti tembakan, ledakan, dash, overheat, alarm raid, pickup shard, upgrade, dan interaksi UI disintesis secara dinamis.
+- Tidak memerlukan file audio eksternal.
+- Pengaturan volume Master, SFX, dan Music.
+- Tersedia tombol Mute untuk menonaktifkan audio.
+
+---
+
+## 📁 Struktur Direktori Proyek
+
+```text
 rift-bastion/
 │
-├── index.html                   # Halaman utama game
+├── index.html
 │
 ├── css/
-│   ├── style.css                # Variabel tema, layout dasar, modal
-│   ├── menu.css                 # Tampilan menu utama & pengaturan
-│   ├── game.css                 # Tampilan pause, forge, dan layar debrief
-│   └── ui.css                   # Tampilan HUD gameplay, status bar, minimap
+│   ├── style.css
+│   ├── menu.css
+│   ├── game.css
+│   └── ui.css
 │
 ├── js/
-│   ├── config.js                # Seluruh parameter balancing & konfigurasi
-│   ├── audio.js                 # Generator efek suara Web Audio API
-│   ├── collision.js             # Deteksi tabrakan & Line of Sight
-│   ├── world.js                 # Pembangkit dinding & pangkalan prosedural
-│   ├── effects.js               # Sistem partikel (object pooling) & teks melayang
-│   ├── weapons.js               # Mekanik senjata, proyektil, dan damage
-│   ├── player.js                # Logika karakter, stamina, dash, dan pergerakan
-│   ├── ai.js                    # Finite State Machine & steering AI musuh
-│   ├── bases.js                 # Logika Nexus, pangkalan musuh, dan shield
-│   ├── enemies.js               # Manajemen daftar musuh & gelombang raid
-│   ├── renderer.js              # Pipeline rendering grafis Canvas 2D
-│   ├── ui.js                    # Pengendali antarmuka & interaksi DOM
-│   ├── input.js                 # Penanganan keyboard & mouse pointer
-│   ├── game.js                  # Alur game loop, state machine, dan Director
-│   └── main.js                  # Titik masuk aplikasi & adaptasi layar
+│   ├── config.js
+│   ├── audio.js
+│   ├── collision.js
+│   ├── world.js
+│   ├── effects.js
+│   ├── weapons.js
+│   ├── player.js
+│   ├── ai.js
+│   ├── bases.js
+│   ├── enemies.js
+│   ├── renderer.js
+│   ├── ui.js
+│   ├── input.js
+│   ├── game.js
+│   └── main.js
 │
-├── assets/                      # Aset vektor game lokal
-│   ├── characters/              # SVG karakter utama
-│   ├── enemies/                 # SVG Guard, Skirmisher, Sniper, Brute
-│   ├── buildings/               # SVG Nexus Core, Outpost, Barracks, Generator
-│   ├── weapons/                 # SVG Pulse Blaster, Scatter Burst, Rail Lancer
-│   ├── environment/             # SVG elemen dinding
-│   └── icons/                   # SVG icon shard & upgrade
+├── assets/
+│   ├── characters/
+│   ├── enemies/
+│   ├── buildings/
+│   ├── weapons/
+│   ├── environment/
+│   └── icons/
 │
-└── README.md                    # Dokumentasi lengkap proyek
+└── README.md
 ```
 
 ---
@@ -108,47 +162,159 @@ rift-bastion/
 
 | Aksi | Tombol / Input |
 |---|---|
-| **Pergerakan Karakter** | `W`, `A`, `S`, `D` atau `Tombol Panah` |
-| **Membidik** | Gerakan Mouse Cursor |
-| **Menembak** | `Klik Kiri Mouse` atau `Spasi` |
-| **Taktikal Dash** | `Shift` (Kiri/Kanan) atau `F` |
-| **Ganti Senjata** | `1` (Pulse), `2` (Scatter), `3` (Rail) |
-| **Jeda (Pause)** | `P` |
-| **Mulai Ulang (Restart)** | `R` |
-| **Debug Overlay Mode** | `F3` (Menampilkan radius aggro, leash, dan status FSM AI) |
+| Pergerakan Karakter | `W`, `A`, `S`, `D` atau `Arrow Keys` |
+| Membidik | Gerakan Mouse Cursor |
+| Menembak | Klik Kiri Mouse atau `Spasi` |
+| Tactical Dash | `Shift` Kiri/Kanan atau `F` |
+| Ganti Senjata | `1` (Pulse), `2` (Scatter), `3` (Rail) |
+| Jeda (Pause) | `P` |
+| Mulai Ulang (Restart) | `R` |
+| Debug Overlay Mode | `F3` |
+
+**Debug Overlay Mode** menampilkan informasi internal permainan, seperti radius aggro, leash, dan status FSM AI musuh.
 
 ---
 
 ## 🚀 Cara Menjalankan Game
 
-Game ini dirancang untuk dijalankan secara langsung di browser modern:
+Game dapat dijalankan secara lokal maupun melalui versi online yang telah di-deploy.
 
-### Opsi 1: Menggunakan Live Server di Visual Studio Code (Rekomendasi)
-1. Buka folder `Project Akhir` atau folder `rift-bastion` di **Visual Studio Code**.
-2. Pastikan ekstensi **Live Server** (oleh Ritwick Dey) sudah terpasang di VS Code.
-3. Klik kanan pada file `rift-bastion/index.html` lalu pilih **"Open with Live Server"**.
-4. Game akan terbuka secara otomatis di browser default Anda (misalnya `http://127.0.0.1:5500/rift-bastion/index.html`).
+### Opsi 1: Memainkan Versi Online (Rekomendasi)
 
-### Opsi 2: Menggunakan Python HTTP Server
-Jika Anda memiliki Python terpasang di komputer:
-1. Buka terminal (PowerShell / Command Prompt) di folder `rift-bastion`.
-2. Jalankan perintah:
-   ```bash
-   python -m http.server 8000
-   ```
-3. Buka browser dan arahkan ke alamat `http://localhost:8000`.
+Tidak diperlukan instalasi maupun konfigurasi tambahan.
+
+1. Buka browser seperti Google Chrome, Microsoft Edge, atau Mozilla Firefox.
+2. Kunjungi alamat berikut:
+
+   https://rift-bastion.vercel.app/
+
+3. Tunggu hingga halaman utama game selesai dimuat.
+4. Mulai permainan melalui menu utama.
+
+### Opsi 2: Menggunakan Live Server di Visual Studio Code
+
+1. Buka folder `rift-bastion` menggunakan Visual Studio Code.
+2. Pastikan ekstensi **Live Server** oleh Ritwick Dey telah terpasang.
+3. Klik kanan pada file `index.html`.
+4. Pilih **Open with Live Server**.
+5. Game akan terbuka secara otomatis di browser.
+
+Contoh alamat lokal:
+
+```text
+http://127.0.0.1:5500/index.html
+```
+
+### Opsi 3: Menggunakan Python HTTP Server
+
+Jika Python telah terpasang pada komputer:
+
+1. Buka terminal (PowerShell / Command Prompt).
+2. Masuk ke direktori proyek `rift-bastion`.
+3. Jalankan perintah berikut:
+
+```bash
+python -m http.server 8000
+```
+
+4. Buka browser dan akses:
+
+```text
+http://localhost:8000
+```
 
 ---
 
-##  Validasi Pengujian Game
+## ☁️ Deployment & Hosting
 
-Game ini telah memenuhi seluruh skenario pengujian:
-- [x] **T1 (Inisialisasi & Menu)**: Menu utama berfungsi, pemilihan kesulitan bekerja, tata letak responsif.
-- [x] **T2 (Pergerakan & Dash)**: Pergerakan halus dengan akselerasi, dash mengonsumsi 35 stamina dan memberikan kekebalan sementara.
-- [x] **T3 (Senjata & Overheat)**: Tiga tipe senjata dengan laju dan sebaran berbeda; overheat terjadi saat panas mencapai 100 dan mengunci senjata selama 1.6 detik.
-- [x] **T4 (AI & FSM)**: Patroli musuh, reaksi Line of Sight, penyebaran alarm 220px, serangan jarak dekat Brute, dan laser telegraf Sniper.
-- [x] **T5 (Pangkalan & Generator)**: Pangkalan dapat dihancurkan, Generator memproyeksikan shield proteksi 30%, Barracks memproduksi bala bantuan.
-- [x] **T6 (Sistem Shard & Forge)**: Pengambilan shard dengan daya tarik magnetik, pembelian upgrade di Nexus Forge setelah level selesai.
-- [x] **T7 (Gelombang Raid)**: Penyerbuan berkala mengincar Nexus Core dengan peringatan suara & visual.
-- [x] **T8 (Progresi & Kondisi Menang/Kalah)**: Pergantian sektor level 1 hingga 4, Game Over saat Nexus/Pemain tumbang, dan layar Kemenangan (Victory) dengan penilaian peringkat S/A/B/C.
-- [x] **T9 (Debug & Audio)**: Mode F3 menampilkan informasi status internal AI; pengaturan volume dan tombol bisu audio bekerja sempurna tanpa error console.
+Game **RIFT BASTION: Siege of the Nexus** telah dipublikasikan secara online menggunakan platform **Vercel**.
+
+Vercel digunakan untuk menyediakan akses permainan melalui browser sehingga pengguna tidak perlu mengunduh atau menginstal aplikasi secara manual.
+
+**Informasi deployment:**
+
+| Komponen | Keterangan |
+|---|---|
+| Hosting Platform | Vercel |
+| Deployment Type | Web Application |
+| Production URL | https://rift-bastion.vercel.app/ |
+| Access | Public |
+| Platform | Web Browser |
+
+**Keuntungan deployment:**
+
+- Game dapat diakses secara online melalui URL publik.
+- Tidak memerlukan instalasi aplikasi pada perangkat pengguna.
+- Mempermudah proses demonstrasi dan pengujian game.
+- Memungkinkan game dibagikan kepada pengguna lain melalui tautan.
+
+---
+
+## 🧪 Validasi Pengujian Game
+
+Game telah melalui pengujian berdasarkan sembilan skenario pengujian berikut:
+
+| ID | Skenario Pengujian | Hasil yang Diharapkan |
+|---|---|---|
+| T1 | Inisialisasi & Menu | Menu utama berfungsi, pemilihan kesulitan bekerja, dan tata letak responsif. |
+| T2 | Pergerakan & Dash | Pergerakan halus, dash mengonsumsi 35 stamina, dan memberikan kekebalan sementara. |
+| T3 | Senjata & Overheat | Tiga tipe senjata berfungsi dengan laju dan sebaran berbeda serta mekanisme overheat berjalan. |
+| T4 | AI & FSM | Patroli musuh, reaksi Line of Sight, penyebaran alarm 220 px, serangan Brute, dan laser Sniper berfungsi. |
+| T5 | Pangkalan & Generator | Pangkalan dapat dihancurkan, Generator memberikan shield 30%, dan Barracks memproduksi bala bantuan. |
+| T6 | Sistem Shard & Forge | Shard dapat dikumpulkan dan upgrade dapat dibeli setelah sektor selesai. |
+| T7 | Gelombang Raid | Penyerbuan berkala mengincar Nexus Core dengan peringatan suara dan visual. |
+| T8 | Progresi & Kondisi Menang/Kalah | Pergantian sektor level 1–4, Game Over, Victory, dan penilaian peringkat S/A/B/C berfungsi. |
+| T9 | Debug & Audio | Mode F3 menampilkan informasi internal AI serta pengaturan volume dan Mute berfungsi. |
+
+**Status pengujian berdasarkan hasil pengujian proyek:**
+
+- [x] T1 - Inisialisasi & Menu
+- [x] T2 - Pergerakan & Dash
+- [x] T3 - Senjata & Overheat
+- [x] T4 - AI & FSM
+- [x] T5 - Pangkalan & Generator
+- [x] T6 - Sistem Shard & Forge
+- [x] T7 - Gelombang Raid
+- [x] T8 - Progresi & Kondisi Menang/Kalah
+- [x] T9 - Debug & Audio
+
+---
+
+## 💻 Teknologi yang Digunakan
+
+| Teknologi | Kegunaan |
+|---|---|
+| HTML5 | Struktur halaman permainan |
+| HTML5 Canvas 2D | Rendering grafis dan animasi permainan |
+| CSS3 | Styling, layout, dan antarmuka pengguna |
+| Vanilla JavaScript | Logika permainan, AI, mekanik, dan game loop |
+| Web Audio API | Sintesis efek suara secara prosedural |
+| SVG | Aset karakter, musuh, bangunan, senjata, dan ikon |
+| Vercel | Hosting dan deployment aplikasi web |
+
+---
+
+## 🎯 Tujuan Pengembangan
+
+Pengembangan RIFT BASTION bertujuan untuk menghasilkan game berbasis web yang mengimplementasikan berbagai konsep pemrograman dan pengembangan game, meliputi:
+
+1. Implementasi rendering grafis menggunakan HTML5 Canvas.
+2. Penerapan sistem fisika dan deteksi tabrakan.
+3. Implementasi Artificial Intelligence menggunakan Finite State Machine.
+4. Penerapan sistem navigasi, Line of Sight, dan perilaku musuh.
+5. Pengembangan mekanik permainan seperti combat, dash, upgrade, dan progression.
+6. Implementasi audio prosedural menggunakan Web Audio API.
+7. Pengujian fungsionalitas dan mekanik permainan.
+8. Deployment aplikasi berbasis web menggunakan Vercel.
+
+---
+
+## 📌 Akses Game
+
+<https://rift-bastion.vercel.app/>
+
+**RIFT BASTION: Siege of the Nexus**
+
+*Defend the Core. Destroy the Rift. Survive the Siege.*
+
+
