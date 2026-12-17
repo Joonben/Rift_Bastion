@@ -167,7 +167,7 @@ rift-bastion/
 | Menembak | Klik Kiri Mouse atau `Spasi` |
 | Tactical Dash | `Shift` Kiri/Kanan atau `F` |
 | Ganti Senjata | `1` (Pulse), `2` (Scatter), `3` (Rail) |
-| Jeda (Pause) | `P` |
+| Jeda (Pause) | `esc` |
 | Mulai Ulang (Restart) | `R` |
 | Debug Overlay Mode | `F3` |
 
